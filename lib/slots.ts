@@ -9,8 +9,8 @@ export type Slot = {
   blockReason?: string;
 };
 
-export const SLOT_START_HOUR = 0;
-export const SLOT_END_HOUR = 24;
+export const SLOT_START_HOUR = 8;
+export const SLOT_END_HOUR = 22;
 
 const IN_USE_STATUSES = ["Charging", "Preparing", "Finishing", "SuspendedEVSE", "SuspendedEV"];
 

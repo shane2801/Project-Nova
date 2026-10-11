@@ -1,10 +1,19 @@
 import { getCurrentUser } from "@/lib/session";
 import { csmsStations, csmsConnectors } from "@/lib/csms";
+import { getCachedNetworkStatus } from "@/lib/station-cache";
 import { db } from "@/lib/db";
 import { SlotPicker } from "@/components/SlotPicker";
 import { MapPin, AlertCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+type StationDetail = {
+  identity: string;
+  location: string | null;
+  vendor: string;
+  model: string;
+  connectors: { connector_id: number; status: string }[];
+};
 
 export default async function AvailabilityPage() {
   const user = await getCurrentUser();
@@ -14,29 +23,56 @@ export default async function AvailabilityPage() {
     );
   }
 
-  let stations;
+  // Degraded mode: if the CSMS is unreachable, fall back to the last-known-good
+  // cached station list so booking still works. Bookings are recorded locally and
+  // the tag authorization is deferred/replayed by the reconciliation poller.
+  let degraded = false;
+  let stationDetails: StationDetail[] = [];
   try {
-    stations = await csmsStations();
+    const stations = await csmsStations();
+    stationDetails = await Promise.all(
+      stations.map(async (s) => {
+        const connectors = await csmsConnectors(s.identity).catch(() => []);
+        return {
+          identity: s.identity,
+          location: s.location,
+          vendor: s.vendor,
+          model: s.model,
+          connectors: connectors.map((c) => ({ connector_id: c.connector_id, status: c.status })),
+        };
+      })
+    );
   } catch {
+    degraded = true;
+    const cached = await getCachedNetworkStatus();
+    stationDetails = cached.stations.map((s) => ({
+      identity: s.identity,
+      location: s.location,
+      vendor: s.vendor ?? "",
+      model: s.model ?? "",
+      connectors: s.connectors.map((c) => ({ connector_id: c.connectorId, status: c.status })),
+    }));
+  }
+
+  // Only truly block if we have no station data at all (CSMS down AND never synced).
+  if (stationDetails.length === 0) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-xl p-6 flex items-start gap-3">
         <AlertCircle className="w-5 h-5 text-red-600 mt-0.5" />
         <div>
-          <div className="font-semibold text-red-900">CSMS unreachable</div>
+          <div className="font-semibold text-red-900">No charger data available yet</div>
           <div className="text-sm text-red-700 mt-1">
-            Start it with <code className="bg-red-100 px-1.5 py-0.5 rounded font-mono text-xs">cd csms && npm run dev</code>
+            The CSMS is unreachable and no cached station data exists yet. Start it with{" "}
+            <code className="bg-red-100 px-1.5 py-0.5 rounded font-mono text-xs">cd csms && npm run dev</code>
           </div>
         </div>
       </div>
     );
   }
 
-  const stationDetails = await Promise.all(
-    stations.map(async (s) => {
-      const connectors = await csmsConnectors(s.identity).catch(() => []);
-      return { ...s, connectors };
-    })
-  );
+  // Maintenance buffer (slots suspended after a block, in case it overruns).
+  const bufferRule = await db.bookingRule.findUnique({ where: { key: "maintenance_buffer_slots" } });
+  const maintenanceBufferSlots = parseInt(bufferRule?.value ?? "1", 10);
 
   // Today's bookings, all stations
   const startOfDay = new Date();
@@ -102,6 +138,17 @@ export default async function AvailabilityPage() {
         </div>
       </div>
 
+      {degraded && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+          <div className="text-sm text-amber-900">
+            <span className="font-semibold">Degraded mode.</span> Showing last-known charger
+            availability — live status may be out of date. You can still book: your reservation
+            is saved now and charging is authorized automatically once the station link returns.
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4">
         {stationDetails.map((s) => {
           const connector = s.connectors[0];
@@ -146,6 +193,7 @@ export default async function AvailabilityPage() {
                     connectorId: c.connector_id,
                     status: c.status,
                   }))}
+                  maintenanceBufferSlots={maintenanceBufferSlots}
                 />
               </div>
             </div>

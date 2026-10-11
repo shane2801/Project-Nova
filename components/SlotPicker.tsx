@@ -34,11 +34,13 @@ export function SlotPicker({
   bookings,
   blocks = [],
   connectors,
+  maintenanceBufferSlots = 1,
 }: {
   stationIdentity: string;
   bookings: Booking[];
   blocks?: Block[];
   connectors: Connector[];
+  maintenanceBufferSlots?: number;
 }) {
   const [now, setNow] = useState<Date | null>(null);
   const [loadingHour, setLoadingHour] = useState<number | null>(null);
@@ -81,8 +83,12 @@ export function SlotPicker({
   stationIdentity,
   connectorId: selectedConnectorId ?? undefined,
   connectorStatus: selected?.status,
+  maintenanceBufferSlots,
 });
-  const isFaulted = selected ? ["Faulted", "Unavailable"].includes(selected.status) : false;
+  // Only a genuine hardware fault disables the whole day. Maintenance sets the
+  // connector "Unavailable", but that's time-windowed via blocks (+ buffer), so
+  // the rest of the day stays bookable.
+  const isFaulted = selected ? selected.status === "Faulted" : false;
 
   async function book(slot: Slot) {
     if (slot.state !== "available" || isFaulted || loadingHour !== null || selectedConnectorId == null) return;
@@ -178,6 +184,8 @@ const config =
     ? { bg: "bg-slate-200 border-slate-300", text: "text-slate-500" }
     : slot.state === "blocked"
     ? { bg: "bg-amber-100 border-amber-400 striped", text: "text-amber-800" }
+    : slot.state === "suspended"
+    ? { bg: "bg-amber-50 border-amber-200", text: "text-amber-600" }
     : slot.state === "past"
     ? { bg: "bg-slate-50 border-slate-200", text: "text-slate-300" }
     : disabled
@@ -195,6 +203,8 @@ const config =
     ? `Booked by ${slot.bookedBy ?? "someone"}`
     : slot.state === "blocked"
     ? `Maintenance: ${slot.blockReason ?? "Connector blocked"}`
+    : slot.state === "suspended"
+    ? "Suspended — buffer in case maintenance overruns"
     : slot.state === "live"
     ? slot.bookedBy
       ? `Charging now — ${slot.bookedBy}`

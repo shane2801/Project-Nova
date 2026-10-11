@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
+import { getTariffs, sessionCostMur } from "@/lib/tariff";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -8,6 +9,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     where: { id: parseInt(id, 10) },
   });
   if (!session) return Response.json({ error: "Not found" }, { status: 404 });
+
+  const tariffs = await getTariffs();
+  const costMur = sessionCostMur(session.energyWh, session.startTime, tariffs);
 
   const booking = await db.booking.findFirst({
     where: {
@@ -19,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   });
 
   return Response.json({
-    session,
+    session: { ...session, costMur },
     booking: booking
       ? {
           id: booking.id,

@@ -96,7 +96,7 @@ export default function SignupPage() {
 
   return (
     <>
-      <div className="min-h-screen bg-white grid lg:grid-cols-[1fr_1.1fr]">
+      <div className="min-h-screen bg-slate-950 grid lg:grid-cols-[1fr_1.1fr]">
         {/* LEFT — hero pane (no overlay) */}
         <div className="relative hidden lg:flex flex-col px-12 py-10 overflow-hidden">
           <div className="absolute inset-0 z-0">
@@ -106,6 +106,7 @@ export default function SignupPage() {
               alt=""
               className="absolute inset-0 w-full h-full object-cover"
             />
+            <div className="absolute inset-0 bg-slate-950/65" />
           </div>
 
           {/* Logo */}
@@ -114,8 +115,8 @@ export default function SignupPage() {
               <Zap className="w-5 h-5 text-white" strokeWidth={2.5} />
             </div>
             <div>
-              <div className="font-bold text-xl text-slate-900 leading-none">Nova</div>
-              <div className="text-[10px] text-slate-700 uppercase tracking-widest mt-1">
+              <div className="font-bold text-xl text-white leading-none">Evolve</div>
+              <div className="text-[10px] text-slate-300 uppercase tracking-widest mt-1">
                 EV Charging Platform
               </div>
             </div>
@@ -126,10 +127,10 @@ export default function SignupPage() {
             {/* <div className="text-[11px] font-semibold text-primary uppercase tracking-widest mb-3">
               Get started
             </div> */}
-            <h1 className="text-4xl font-bold text-slate-900 leading-tight tracking-tight">
+            <h1 className="text-4xl font-bold text-white leading-tight tracking-tight">
               Join the <span className="text-primary">charging network.</span>
             </h1>
-            <p className="text-slate-800 mt-4 text-base leading-relaxed">
+            <p className="text-slate-300 mt-4 text-base leading-relaxed">
               Set up your profile, register your vehicle, and start booking chargers
               across both sites.
             </p>
@@ -141,27 +142,27 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <div className="relative z-10 text-xs text-slate-600">
-            © 2026 Nova · Accenture Mauritius
+          <div className="relative z-10 text-xs text-slate-400">
+            © 2026 Evolve · Accenture Mauritius
           </div>
         </div>
 
         {/* RIGHT — form pane */}
-        <div className="flex items-center justify-center p-6 sm:p-12 bg-white overflow-y-auto">
+        <div className="flex items-center justify-center p-6 sm:p-12 bg-slate-950 overflow-y-auto">
           <div className="w-full max-w-lg my-4">
             <div className="lg:hidden mb-8 flex items-center gap-3">
               <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
                 <Zap className="w-5 h-5 text-white" strokeWidth={2.5} />
               </div>
-              <div className="font-bold text-lg text-slate-900">Nova</div>
+              <div className="font-bold text-lg text-white">Evolve</div>
             </div>
 
             <div className="mb-6">
-              <h2 className="text-3xl xl:text-4xl font-bold tracking-tight text-slate-900 whitespace-nowrap">
+              <h2 className="text-3xl xl:text-4xl font-bold tracking-tight text-white whitespace-nowrap">
                 Create your account
               </h2>
-              <p className="text-sm text-slate-500 mt-2">
-                Join Nova and start your electric journey.
+              <p className="text-sm text-slate-400 mt-2">
+                Join Evolve and start your electric journey.
               </p>
             </div>
 
@@ -205,7 +206,7 @@ export default function SignupPage() {
     <button
       type="button"
       onClick={() => setShowPassword(!showPassword)}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
     >
       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
     </button>
@@ -315,8 +316,8 @@ export default function SignupPage() {
 
               {step === 4 && (
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Before we create your account, please review how Nova handles your
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    Before we create your account, please review how Evolve handles your
                     data and confirm your acknowledgement.
                   </p>
                   <button
@@ -324,21 +325,21 @@ export default function SignupPage() {
                     onClick={() => setModalOpen(true)}
                     className={`w-full flex items-center justify-between gap-2 px-4 py-4 rounded-xl border-2 transition-colors ${
                       privacyAck
-                        ? "border-primary bg-primary/5 text-slate-900"
-                        : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                        ? "border-primary bg-primary/5 text-white"
+                        : "border-slate-600 bg-slate-800/60 text-slate-300 hover:border-slate-500"
                     }`}
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
                       {privacyAck && <Check className="w-4 h-4 text-primary" />}
                       {privacyAck ? "Privacy notice acknowledged" : "Read & acknowledge privacy notice"}
                     </span>
-                    <span className="text-xs text-slate-500">{privacyAck ? "Re-read" : "Required"}</span>
+                    <span className="text-xs text-slate-400">{privacyAck ? "Re-read" : "Required"}</span>
                   </button>
-                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+                  <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-3">
+                    <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
                       Almost done — review your details
                     </div>
-                    <dl className="text-xs space-y-1 text-slate-700">
+                    <dl className="text-xs space-y-1 text-slate-300">
                       <Row label="Name" value={form.name || "—"} />
                       <Row label="Email" value={form.email || "—"} />
                       <Row label="Department" value={form.department || "—"} />
@@ -354,7 +355,7 @@ export default function SignupPage() {
             </div>
 
             {error && (
-              <div className="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <div className="mt-4 text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
                 {error}
               </div>
             )}
@@ -365,7 +366,7 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={prevStep}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 border border-slate-300 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 border border-slate-600 text-slate-300 rounded-xl text-sm font-medium hover:bg-slate-800"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Back
@@ -393,7 +394,7 @@ export default function SignupPage() {
               )}
             </div>
 
-            <p className="text-center text-sm text-slate-500 mt-6">
+            <p className="text-center text-sm text-slate-400 mt-6">
               Already have an account?{" "}
               <Link href="/login" className="text-primary font-semibold hover:text-emerald-600">
                 Sign in
@@ -417,11 +418,11 @@ export default function SignupPage() {
     width: 100%;
     padding-top: 0.625rem;
     padding-bottom: 0.625rem;
-    background-color: white;
-    border: 1px solid rgb(203 213 225);
+    background-color: rgb(30 41 59 / 0.6);
+    border: 1px solid rgb(51 65 85);
     border-radius: 0.75rem;
     font-size: 0.875rem;
-    color: rgb(15 23 42);
+    color: white;
   }
   :global(.input-style:focus) {
     outline: none;
@@ -429,7 +430,11 @@ export default function SignupPage() {
     box-shadow: 0 0 0 3px rgb(20 184 116 / 0.15);
   }
   :global(.input-style::placeholder) {
-    color: rgb(148 163 184);
+    color: rgb(100 116 139);
+  }
+  :global(.input-style option) {
+    background-color: rgb(15 23 42);
+    color: white;
   }
 `}</style>
     </>
@@ -442,11 +447,11 @@ function Step({ n, title, active }: { n: string; title: string; active: boolean 
       <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-colors ${
         active
           ? "bg-primary text-white shadow-lg shadow-primary/30"
-          : "bg-white/40 border border-slate-400 text-slate-700"
+          : "bg-slate-800/40 border border-slate-600 text-slate-400"
       }`}>
         {n}
       </div>
-      <div className={`text-sm font-semibold ${active ? "text-primary" : "text-slate-700"}`}>
+      <div className={`text-sm font-semibold ${active ? "text-primary" : "text-slate-400"}`}>
         {title}
       </div>
     </div>
@@ -466,7 +471,7 @@ function Field({
 }) {
   return (
     <div className="relative">
-      <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+      <label className="text-xs font-semibold text-slate-300 mb-1.5 block">
         {label}
         {required && <span className="text-red-500"> *</span>}
       </label>
@@ -485,8 +490,8 @@ function Field({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-900 truncate">{value}</dd>
+      <dt className="text-slate-400">{label}</dt>
+      <dd className="font-medium text-slate-200 truncate">{value}</dd>
     </div>
   );
 }

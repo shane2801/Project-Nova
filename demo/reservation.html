@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evolve — Réservation & Contention</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.5}
+    .app-header{background:linear-gradient(135deg,#059669 0%,#047857 100%);color:white;padding:28px 0}
+    .inner{max-width:1100px;margin:0 auto;padding:0 36px}
+    .header-row{display:flex;align-items:center;gap:18px}
+    .logo{width:52px;height:52px;background:rgba(255,255,255,.18);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+    .app-name{font-size:30px;font-weight:800;letter-spacing:-1px}
+    .app-tagline{font-size:14px;opacity:.8;margin-top:3px}
+    .nav{background:#047857}
+    .nav-inner{max-width:1100px;margin:0 auto;padding:0 36px;display:flex;gap:2px}
+    .nav a{color:rgba(255,255,255,.7);text-decoration:none;font-size:13px;font-weight:500;padding:10px 14px;display:block;border-bottom:2px solid transparent;transition:all .15s}
+    .nav a:hover{color:white}
+    .nav a.active{color:white;border-bottom-color:#6ee7b7}
+    .main{max-width:1100px;margin:0 auto;padding:40px 36px}
+    h1{font-size:26px;font-weight:800;color:#0f172a;letter-spacing:-.5px}
+    h2{font-size:17px;font-weight:700;color:#0f172a;margin-bottom:12px}
+    h3{font-size:14px;font-weight:600;color:#0f172a;margin-bottom:6px}
+    p{font-size:14px;color:#475569;line-height:1.65}
+    .lead{font-size:15px;color:#334155;line-height:1.7}
+    .section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+    .card{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:24px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+    .mt-4{margin-top:16px}
+    .mt-6{margin-top:24px}
+    .mt-8{margin-top:32px}
+    .mb-2{margin-bottom:8px}
+    .mb-4{margin-bottom:16px}
+    .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+    .badge-pending{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+    .badge-reserved{background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe}
+    .badge-active{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+    .badge-completed{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
+    .badge-rejected{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+    .badge-cancelled{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+    .info-box{background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:14px 18px}
+    .info-box.amber{background:#fffbeb;border-color:#fde68a;border-left-color:#f59e0b}
+    .info-box.blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#3b82f6}
+    .info-box.red{background:#fff1f2;border-color:#fecdd3;border-left-color:#e11d48}
+    .info-box p{font-size:13px}
+    .info-box.amber p{color:#92400e}
+    .info-box.blue p{color:#1e40af}
+    .info-box.red p{color:#be123c}
+    .info-box p{color:#166534}
+
+    /* Contention diagram */
+    .contention-box{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-top:0}
+    .user-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f1f5f9}
+    .user-row:last-child{border-bottom:none}
+    .avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0}
+    .arrow{font-size:18px;color:#94a3b8;margin:0 8px}
+    .result-win{background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600}
+    .result-lose{background:#fee2e2;color:#991b1b;border:1px solid #fecaca;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600}
+
+    /* Slot grid */
+    .slot-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+    .slot{padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;border:1.5px solid;min-width:80px;text-align:center}
+    .slot-available{background:#f0fdf4;border-color:#86efac;color:#166534}
+    .slot-pending{background:#fef9c3;border-color:#fcd34d;color:#713f12}
+    .slot-booked{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
+    .slot-live{background:#dbeafe;border-color:#60a5fa;color:#1e40af}
+    .slot-blocked{background:#fef3c7;border-color:#fbbf24;color:#92400e;background-image:repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(251,191,36,.15) 4px,rgba(251,191,36,.15) 8px)}
+    .slot-suspended{background:#fffbeb;border-color:#fde68a;color:#92400e}
+    .slot-past{background:#f8fafc;border-color:#e2e8f0;color:#cbd5e1}
+
+    /* Steps flow */
+    .flow{display:flex;align-items:flex-start;gap:0;margin-top:16px}
+    .flow-step{flex:1;text-align:center;position:relative;padding:0 6px}
+    .flow-num{width:34px;height:34px;border-radius:50%;background:#059669;color:white;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+    .flow-step::before{content:'';position:absolute;top:17px;left:calc(50% + 17px);right:calc(-50% + 17px);height:2px;background:#e2e8f0}
+    .flow-step:last-child::before{display:none}
+    .flow-label{font-size:12px;font-weight:600;color:#0f172a}
+    .flow-desc{font-size:11px;color:#64748b;margin-top:4px}
+
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{background:#f8fafc;text-align:left;padding:9px 14px;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #e2e8f0}
+    td{padding:9px 14px;border-bottom:1px solid #f1f5f9;color:#334155}
+    tr:last-child td{border-bottom:none}
+    footer{background:#047857;color:rgba(255,255,255,.6);text-align:center;padding:18px;font-size:12px;margin-top:60px}
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="inner">
+    <div class="header-row">
+      <div class="logo">⚡</div>
+      <div>
+        <div class="app-name">Evolve</div>
+        <div class="app-tagline">Système de réservation de bornes de recharge — Accenture</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html">Accueil</a>
+    <a href="reservation.html" class="active">Réservation</a>
+    <a href="fiabilite.html">Score de fiabilité</a>
+    <a href="tarifs.html">Tarifs & CO₂</a>
+    <a href="administration.html">Administration</a>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- Intro -->
+  <div class="section-label">Système de réservation</div>
+  <h1>Comment fonctionne la réservation ?</h1>
+  <p class="lead" style="margin-top:10px">Evolve divise la journée en créneaux d'une heure, de 8h à 22h. Chaque employé peut réserver un créneau pour recharger son véhicule. Contrairement à un système premier arrivé/premier servi classique, Evolve utilise une <strong>fenêtre de contention</strong> pour garantir l'équité.</p>
+
+  <!-- Steps -->
+  <div class="card mt-6">
+    <h2>Les étapes d'une réservation</h2>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-label">Demande</div>
+        <div class="flow-desc">L'employé choisit un créneau disponible</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-label">En attente</div>
+        <div class="flow-desc">La demande entre dans la fenêtre de contention</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-num" style="background:#64748b;font-size:11px;margin-top:-34px">⏱</div>
+        <div class="flow-label">Décision</div>
+        <div class="flow-desc">Le système sélectionne le gagnant après 2–5 min</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num" style="background:#16a34a">✓</div>
+        <div class="flow-label">Confirmé</div>
+        <div class="flow-desc">Gagnant → Réservé · Autres → Refusés avec notification</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num" style="background:#2563eb">⚡</div>
+        <div class="flow-label">Recharge</div>
+        <div class="flow-desc">Le créneau devient actif à l'heure prévue</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num" style="background:#475569">✓</div>
+        <div class="flow-label">Terminé</div>
+        <div class="flow-desc">Session enregistrée, score mis à jour</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contention window -->
+  <div class="mt-8">
+    <div class="section-label">Fenêtre de contention</div>
+    <div class="grid-2" style="align-items:start">
+      <div>
+        <h2>Qu'est-ce que la fenêtre de contention ?</h2>
+        <p>La <strong>fenêtre de contention</strong> est une courte période pendant laquelle plusieurs demandes pour le même créneau peuvent coexister. Au lieu de bloquer immédiatement le créneau pour la première personne, le système attend quelques minutes, puis choisit le <em>meilleur candidat</em> parmi tous les demandeurs.</p>
+        <div class="info-box mt-4">
+          <p><strong>Pourquoi ce système ?</strong><br>
+          Il empêche qu'une personne avec une connexion rapide monopolise tous les créneaux au détriment de collègues plus fiables. La priorité est donnée au comportement, pas à la vitesse de frappe.</p>
+        </div>
+        <div class="info-box amber mt-4">
+          <p><strong>Deux durées selon l'urgence :</strong><br>
+          • Créneau dans moins d'1 heure → fenêtre de <strong>2 minutes</strong><br>
+          • Créneau dans 1 heure ou plus → fenêtre de <strong>5 minutes</strong></p>
+        </div>
+      </div>
+      <div>
+        <h2>Critères de sélection du gagnant</h2>
+        <p class="mb-4">Le système applique les critères dans cet ordre strict :</p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #e2e8f0;background:#f0fdf4">
+            <div style="width:28px;height:28px;background:#16a34a;color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">1</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:#0f172a">Score de fiabilité</div>
+              <div style="font-size:12px;color:#64748b">La personne avec le score le plus élevé l'emporte</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #e2e8f0">
+            <div style="width:28px;height:28px;background:#f59e0b;color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">2</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:#0f172a">Ancienneté dans l'entreprise</div>
+              <div style="font-size:12px;color:#64748b">En cas d'égalité de score, le collaborateur le plus ancien gagne</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 18px">
+            <div style="width:28px;height:28px;background:#94a3b8;color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">3</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:#0f172a">Heure de la demande</div>
+              <div style="font-size:12px;color:#64748b">En dernier recours, la demande la plus ancienne est retenue</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Example scenario -->
+  <div class="mt-8">
+    <div class="section-label">Exemple concret</div>
+    <h2>Scénario : 3 personnes veulent le créneau 10h–11h</h2>
+    <div class="contention-box mt-4">
+      <p style="font-size:13px;color:#64748b;margin-bottom:16px">Les trois demandes arrivent dans la fenêtre de contention de 5 minutes. À la fin, le système compare les scores :</p>
+      <div class="user-row">
+        <div class="avatar" style="background:#fee2e2;color:#991b1b">C</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600">Carol Lim</div>
+          <div style="font-size:12px;color:#64748b">Score : 54 · Strategy · Ancienneté : 2013</div>
+        </div>
+        <span class="badge" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca">Score faible</span>
+        <span class="result-lose">❌ Refusée</span>
+      </div>
+      <div class="user-row">
+        <div class="avatar" style="background:#fef9c3;color:#713f12">B</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600">Bob Ramphul</div>
+          <div style="font-size:12px;color:#64748b">Score : 78 · Technology · Ancienneté : 2018</div>
+        </div>
+        <span class="badge" style="background:#fef9c3;color:#713f12;border:1px solid #fde68a">Score moyen</span>
+        <span class="result-lose">❌ Refusé</span>
+      </div>
+      <div class="user-row">
+        <div class="avatar" style="background:#dcfce7;color:#166534">A</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600">Alice Dubois</div>
+          <div style="font-size:12px;color:#64748b">Score : 92 · Technology · Ancienneté : 2021</div>
+        </div>
+        <span class="badge" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0">Score le plus élevé</span>
+        <span class="result-win">✅ Confirmée</span>
+      </div>
+      <div class="info-box mt-4">
+        <p>Alice remporte le créneau malgré son ancienneté plus récente, car son <strong>score de fiabilité (92)</strong> est le plus élevé. Bob et Carol reçoivent chacun une notification expliquant que le créneau a été attribué à un membre avec un meilleur score de fiabilité.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status flow -->
+  <div class="mt-8">
+    <div class="section-label">Statuts d'une réservation</div>
+    <div class="card">
+      <h2>Cycle de vie d'une réservation</h2>
+      <table>
+        <thead>
+          <tr><th>Statut</th><th>Signification</th><th>Que se passe-t-il ensuite ?</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-pending">En attente</span></td>
+            <td>La demande est dans la fenêtre de contention. D'autres peuvent encore postuler.</td>
+            <td>→ <strong>Confirmé</strong> ou <strong>Refusé</strong> à la fin de la fenêtre</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-reserved">Confirmé</span></td>
+            <td>Le créneau est réservé. La borne sera disponible à l'heure prévue.</td>
+            <td>→ <strong>Actif</strong> à l'heure de début · ou <strong>Absence</strong> si personne ne se présente</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-active">Actif</span></td>
+            <td>La recharge est en cours sur la borne.</td>
+            <td>→ <strong>Terminé</strong> à la fin de la session</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-completed">Terminé</span></td>
+            <td>La session de recharge est enregistrée. Le score est mis à jour (+4 points).</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-rejected">Refusé</span></td>
+            <td>Demande perdante lors de la contention. Notification envoyée.</td>
+            <td>L'employé peut choisir un autre créneau</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-cancelled">Annulé / Libéré</span></td>
+            <td>L'employé a annulé avant le début, ou a cédé son créneau.</td>
+            <td>Le créneau redevient disponible et une notification est envoyée</td>
+          </tr>
+          <tr>
+            <td><span class="badge" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca">Absence</span></td>
+            <td>Le créneau a expiré sans qu'aucune recharge n'ait eu lieu.</td>
+            <td>Score −15 points · Statut enregistré dans l'historique</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Slot states -->
+  <div class="mt-8">
+    <div class="section-label">États des créneaux dans la grille</div>
+    <div class="card">
+      <h2>Légende visuelle de la grille horaire</h2>
+      <p class="mb-4">Dans l'interface de réservation, chaque heure est représentée par une tuile dont la couleur indique son état :</p>
+      <div class="slot-grid">
+        <div class="slot slot-available">08:00–09:00<br><span style="font-size:10px;font-weight:400">Disponible</span></div>
+        <div class="slot slot-pending">10:00–11:00<br><span style="font-size:10px;font-weight:400">En attente</span></div>
+        <div class="slot slot-live">14:00–15:00<br><span style="font-size:10px;font-weight:400">En cours ⚡</span></div>
+        <div class="slot slot-booked">15:00–16:00<br><span style="font-size:10px;font-weight:400">Réservé</span></div>
+        <div class="slot slot-blocked">16:00–17:00<br><span style="font-size:10px;font-weight:400">Maintenance</span></div>
+        <div class="slot slot-suspended">17:00–18:00<br><span style="font-size:10px;font-weight:400">Tampon maint.</span></div>
+        <div class="slot slot-past">09:00–10:00<br><span style="font-size:10px;font-weight:400">Passé</span></div>
+      </div>
+      <table style="margin-top:16px">
+        <thead><tr><th>Couleur</th><th>État</th><th>Action possible</th></tr></thead>
+        <tbody>
+          <tr><td><span style="display:inline-block;width:14px;height:14px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:3px"></span> Vert</td><td>Disponible</td><td>✅ Réservable</td></tr>
+          <tr><td><span style="display:inline-block;width:14px;height:14px;background:#fef9c3;border:1.5px solid #fcd34d;border-radius:3px"></span> Jaune</td><td>En attente de confirmation</td><td>⏳ Fenêtre de contention ouverte</td></tr>
+          <tr><td><span style="display:inline-block;width:14px;height:14px;background:#dbeafe;border:1.5px solid #60a5fa;border-radius:3px"></span> Bleu</td><td>Recharge en cours (live)</td><td>🔌 Session active</td></tr>
+          <tr><td><span style="display:inline-block;width:14px;height:14px;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:3px"></span> Gris</td><td>Réservé</td><td>❌ Non disponible</td></tr>
+          <tr><td><span style="display:inline-block;width:14px;height:14px;background:#fef3c7;border:1.5px solid #fbbf24;border-radius:3px;background-image:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(251,191,36,.3) 3px,rgba(251,191,36,.3) 6px)"></span> Hachuré</td><td>Maintenance planifiée</td><td>🔧 Borne indisponible</td></tr>
+          <tr><td><span style="display:inline-block;width:14px;height:14px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:3px"></span> Ambre clair</td><td>Tampon après maintenance</td><td>⏸ Suspendu par précaution</td></tr>
+          <tr><td><span style="display:inline-block;width:14px;height:14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:3px"></span> Très pâle</td><td>Passé</td><td>⏮ Heure déjà écoulée</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Maintenance -->
+  <div class="mt-8" id="maintenance">
+    <div class="section-label">Maintenance planifiée</div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>🔧 Blocs de maintenance</h2>
+        <p>Un administrateur peut planifier une interruption de service sur une borne pour une période donnée (ex. : inspection, réparation). Pendant cette période :</p>
+        <ul style="margin-top:10px;padding-left:18px;font-size:14px;color:#475569;line-height:1.8">
+          <li>Le créneau apparaît avec des hachures orangées</li>
+          <li>Aucune réservation n'est possible</li>
+          <li>Un <strong>créneau tampon</strong> est automatiquement suspendu après la maintenance (au cas où l'intervention dépasse le temps prévu)</li>
+          <li>L'admin peut prolonger le bloc de +1 heure si besoin</li>
+        </ul>
+      </div>
+      <div class="card" id="degrade">
+        <h2>🛡️ Mode dégradé</h2>
+        <p>Si le système de gestion des bornes (CSMS) est temporairement hors ligne :</p>
+        <ul style="margin-top:10px;padding-left:18px;font-size:14px;color:#475569;line-height:1.8">
+          <li>Une <strong>bannière ambre</strong> s'affiche en haut de l'application</li>
+          <li>Les réservations <strong>restent possibles</strong> (elles sont enregistrées)</li>
+          <li>L'autorisation RFID est mise en file d'attente</li>
+          <li>Tout est <strong>synchronisé automatiquement</strong> au retour de la connexion</li>
+          <li>L'affichage des bornes utilise les dernières données connues (cache)</li>
+        </ul>
+        <div class="info-box amber" style="margin-top:12px">
+          <p>L'application ne tombe jamais complètement en panne à cause d'une déconnexion du CSMS.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Evolve — Démo Accenture · equipe-nullPointers</footer>
+</body>
+</html>

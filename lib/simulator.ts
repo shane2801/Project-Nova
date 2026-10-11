@@ -23,9 +23,7 @@ const runs: Map<string, SimulatorRun> =
   globalForSim.simulatorRuns ?? (globalForSim.simulatorRuns = new Map());
 
 function resolveSimulatorCwd(): string {
-  return path.resolve(
-    "C:/evolve/evolve-api/slot-manager/simulator/charge-point"
-  );
+  return path.resolve(process.cwd(), "simulator/charge-point");
 }
 export type StartSimulatorOpts = {
   identity: string;
@@ -122,17 +120,34 @@ export function stopSimulator(id: string): boolean {
   if (run.exitedAt) return true;
   if (!run.process) return false;
   try {
-    if (process.platform === "win32") {
-      // SIGTERM is unreliable on Windows; use taskkill
-      run.process.kill();
-    } else {
-      run.process.kill("SIGTERM");
-      setTimeout(() => {
-        if (!run.exitedAt) {
-          try { run.process.kill("SIGKILL"); } catch {}
-        }
-      }, 5000);
+    // Preferred path: ask the simulator to stop gracefully. It listens on stdin
+    // for "stop" and responds with StopTransaction + StatusNotification(Available)
+    // so the connector isn't left stuck in "Charging". This works cross-platform,
+    // including Windows where SIGTERM is a hard, uncatchable terminate.
+    run.log.push("[stop] requesting graceful shutdown (stdin: stop)");
+    try { run.process.stdin?.write("stop\n"); } catch {}
+
+    // POSIX: SIGTERM is also catchable, so send it as a second graceful nudge.
+    if (process.platform !== "win32") {
+      try { run.process.kill("SIGTERM"); } catch {}
     }
+
+    // Fallback: if it hasn't exited after a grace period (longer than one meter
+    // interval + teardown), force-kill the whole process tree.
+    setTimeout(() => {
+      if (run.exitedAt || !run.process) return;
+      run.log.push("[stop] graceful shutdown timed out — force killing");
+      try {
+        if (process.platform === "win32") {
+          // run.process is the npm.cmd shell; kill the tree so node dies too.
+          spawn("taskkill", ["/pid", String(run.process.pid), "/T", "/F"], {
+            windowsHide: true,
+          });
+        } else {
+          run.process.kill("SIGKILL");
+        }
+      } catch {}
+    }, 8000);
   } catch {
     return false;
   }

@@ -296,6 +296,21 @@ function MaintenancePanel({
     if (res.ok) onChange();
   }
 
+  async function extend(id: number, currentEnd: string) {
+    const newEnd = new Date(new Date(currentEnd).getTime() + 60 * 60 * 1000);
+    const res = await fetch(`/api/admin/maintenance/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endAt: newEnd.toISOString() }),
+    });
+    if (res.ok) {
+      onChange();
+    } else {
+      const body = await res.json().catch(() => ({}));
+      alert(body.error ?? "Could not extend the block");
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -369,13 +384,23 @@ function MaintenancePanel({
                   </td>
                   <td className="px-4 py-2.5 text-slate-500 text-xs">{b.createdBy.name}</td>
                   <td className="px-4 py-2.5 text-right">
-                    <button
-                      onClick={() => lift(b.id)}
-                      className="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-2.5 py-1 rounded text-xs font-medium"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Lift
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        onClick={() => extend(b.id, b.endAt)}
+                        title="Extend this block's end time by 1 hour"
+                        className="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-2.5 py-1 rounded text-xs font-medium"
+                      >
+                        <Plus className="w-3 h-3" />
+                        Extend +1h
+                      </button>
+                      <button
+                        onClick={() => lift(b.id)}
+                        className="inline-flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-2.5 py-1 rounded text-xs font-medium"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Lift
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

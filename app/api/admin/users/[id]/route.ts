@@ -1,7 +1,6 @@
 import { requireAdmin } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
-
-const COST_PER_KWH = 9.5; // MUR
+import { getTariffs, sessionCostMur } from "@/lib/tariff";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -36,7 +35,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const totalEnergyWh = sessions.reduce((a, s) => a + s.energyWh, 0);
   const totalKwh = totalEnergyWh / 1000;
-  const totalCostMur = totalKwh * COST_PER_KWH;
+  const tariffs = await getTariffs();
+  const totalCostMur = sessions.reduce((sum, s) => sum + sessionCostMur(s.energyWh, s.startTime, tariffs), 0);
 
   return Response.json({
     user: {

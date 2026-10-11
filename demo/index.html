@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evolve — Présentation Démo</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.5}
+    .app-header{background:linear-gradient(135deg,#059669 0%,#047857 100%);color:white;padding:28px 0}
+    .inner{max-width:1100px;margin:0 auto;padding:0 36px}
+    .header-row{display:flex;align-items:center;gap:18px}
+    .logo{width:52px;height:52px;background:rgba(255,255,255,.18);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+    .app-name{font-size:30px;font-weight:800;letter-spacing:-1px}
+    .app-tagline{font-size:14px;opacity:.8;margin-top:3px}
+    .demo-pill{margin-left:auto;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);padding:6px 16px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.5px}
+    .nav{background:#047857}
+    .nav-inner{max-width:1100px;margin:0 auto;padding:0 36px;display:flex;gap:2px}
+    .nav a{color:rgba(255,255,255,.7);text-decoration:none;font-size:13px;font-weight:500;padding:10px 14px;display:block;border-bottom:2px solid transparent;transition:all .15s}
+    .nav a:hover{color:white}
+    .nav a.active{color:white;border-bottom-color:#6ee7b7}
+    .main{max-width:1100px;margin:0 auto;padding:40px 36px}
+    h1{font-size:26px;font-weight:800;color:#0f172a;letter-spacing:-.5px}
+    h2{font-size:17px;font-weight:700;color:#0f172a;margin-bottom:12px}
+    h3{font-size:14px;font-weight:600;color:#0f172a;margin-bottom:6px}
+    p{font-size:14px;color:#475569;line-height:1.65}
+    .lead{font-size:16px;color:#334155;line-height:1.7}
+    .section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+    .card{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:24px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+    .grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px}
+    .mt-6{margin-top:24px}
+    .mt-8{margin-top:32px}
+    .mb-3{margin-bottom:12px}
+    .feature-card{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:24px;text-decoration:none;color:inherit;display:block;transition:all .2s;border-top:4px solid #059669}
+    .feature-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.08);border-color:#059669}
+    .feature-card.amber{border-top-color:#f59e0b}
+    .feature-card.blue{border-top-color:#3b82f6}
+    .feature-card.purple{border-top-color:#8b5cf6}
+    .feature-card.rose{border-top-color:#e11d48}
+    .feature-icon{font-size:28px;margin-bottom:12px}
+    .feature-title{font-size:16px;font-weight:700;color:#0f172a;margin-bottom:6px}
+    .feature-desc{font-size:13px;color:#64748b;line-height:1.6}
+    .feature-link{font-size:12px;font-weight:600;color:#059669;margin-top:14px;display:block}
+    .stat-tile{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:20px;text-align:center}
+    .stat-value{font-size:34px;font-weight:800;color:#059669;letter-spacing:-1px}
+    .stat-label{font-size:12px;color:#64748b;margin-top:4px}
+    .user-card{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:16px;display:flex;align-items:center;gap:14px}
+    .avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+    .user-name{font-size:14px;font-weight:600;color:#0f172a}
+    .user-meta{font-size:12px;color:#64748b;margin-top:2px}
+    .badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600}
+    .badge-good{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+    .badge-fair{background:#fef9c3;color:#713f12;border:1px solid #fde68a}
+    .badge-low{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+    .info-box{background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:14px 18px}
+    .info-box p{font-size:13px;color:#166534}
+    .score-bar-wrap{margin-top:6px;height:6px;background:#f1f5f9;border-radius:99px;overflow:hidden}
+    .score-bar{height:100%;border-radius:99px}
+    .score-text{font-size:13px;font-weight:700;color:#0f172a;margin-top:4px}
+    footer{background:#047857;color:rgba(255,255,255,.6);text-align:center;padding:18px;font-size:12px;margin-top:60px}
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="inner">
+    <div class="header-row">
+      <div class="logo">⚡</div>
+      <div>
+        <div class="app-name">Evolve</div>
+        <div class="app-tagline">Système de réservation de bornes de recharge — Accenture</div>
+      </div>
+      <div class="demo-pill">DÉMO</div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="active">Accueil</a>
+    <a href="reservation.html">Réservation</a>
+    <a href="fiabilite.html">Score de fiabilité</a>
+    <a href="tarifs.html">Tarifs & CO₂</a>
+    <a href="administration.html">Administration</a>
+  </div>
+</nav>
+
+<div class="main">
+
+  <div class="mb-3">
+    <div class="section-label">Vue d'ensemble</div>
+    <h1>Bienvenue sur Evolve</h1>
+    <p class="lead" style="margin-top:10px">Evolve est une application web de réservation de bornes de recharge électrique développée pour Accenture. Elle permet aux employés de réserver des créneaux horaires, de gérer les priorités d'accès et de suivre l'impact environnemental des recharges.</p>
+  </div>
+
+  <div class="grid-4 mt-6">
+    <div class="stat-tile">
+      <div class="stat-value">2</div>
+      <div class="stat-label">Bornes de recharge</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">14</div>
+      <div class="stat-label">Créneaux par jour</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">8h–22h</div>
+      <div class="stat-label">Horaires de service</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">1h</div>
+      <div class="stat-label">Durée par créneau</div>
+    </div>
+  </div>
+
+  <div class="mt-8">
+    <div class="section-label">Fonctionnalités clés</div>
+    <div class="grid-3">
+      <a href="reservation.html" class="feature-card">
+        <div class="feature-icon">📅</div>
+        <div class="feature-title">Réservation avec fenêtre de contention</div>
+        <div class="feature-desc">Lorsque plusieurs employés demandent le même créneau, le système organise une fenêtre de décision équitable. Le gagnant est sélectionné selon son score de fiabilité.</div>
+        <span class="feature-link">Voir le détail →</span>
+      </a>
+      <a href="fiabilite.html" class="feature-card amber">
+        <div class="feature-icon">⭐</div>
+        <div class="feature-title">Score de fiabilité</div>
+        <div class="feature-desc">Chaque employé possède un score entre 0 et 100 qui évolue selon son comportement. Les absences le font baisser, les recharges complètes le font monter.</div>
+        <span class="feature-link" style="color:#d97706">Voir le détail →</span>
+      </a>
+      <a href="tarifs.html" class="feature-card blue">
+        <div class="feature-icon">💡</div>
+        <div class="feature-title">Tarification & Impact CO₂</div>
+        <div class="feature-desc">Deux tarifs selon l'heure : journée (5,50 MUR/kWh) et soirée (8,50 MUR/kWh). L'application estime aussi le CO₂ économisé par rapport à un trajet en voiture à essence.</div>
+        <span class="feature-link" style="color:#2563eb">Voir le détail →</span>
+      </a>
+      <a href="administration.html" class="feature-card purple">
+        <div class="feature-icon">⚙️</div>
+        <div class="feature-title">Administration & Règles</div>
+        <div class="feature-desc">Un panneau d'administration permet de configurer toutes les règles : quotas, fenêtres de contention, délais de notification, tarifs et facteurs de durabilité.</div>
+        <span class="feature-link" style="color:#7c3aed">Voir le détail →</span>
+      </a>
+      <a href="reservation.html#maintenance" class="feature-card rose">
+        <div class="feature-icon">🔧</div>
+        <div class="feature-title">Maintenance planifiée</div>
+        <div class="feature-desc">Les administrateurs peuvent bloquer des créneaux pour maintenance. Un tampon de sécurité est automatiquement réservé après chaque intervention au cas où elle dépasse le temps prévu.</div>
+        <span class="feature-link" style="color:#be123c">Voir le détail →</span>
+      </a>
+      <a href="reservation.html#degrade" class="feature-card">
+        <div class="feature-icon">🛡️</div>
+        <div class="feature-title">Mode dégradé</div>
+        <div class="feature-desc">Si le système de gestion des bornes (CSMS) est temporairement hors ligne, l'application continue de fonctionner. Les réservations sont acceptées et synchronisées au retour de la connexion.</div>
+        <span class="feature-link">Voir le détail →</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="mt-8">
+    <div class="section-label">Utilisateurs de démonstration</div>
+    <div class="grid-2">
+      <div class="user-card">
+        <div class="avatar" style="background:#dcfce7;color:#166534">A</div>
+        <div style="flex:1">
+          <div class="user-name">Alice Dubois</div>
+          <div class="user-meta">Technology · Tesla Model 3 · EMP-0001</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:92%;background:#16a34a"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+            <span class="score-text">92 / 100</span>
+            <span class="badge badge-good">Bon</span>
+          </div>
+        </div>
+      </div>
+      <div class="user-card">
+        <div class="avatar" style="background:#fef9c3;color:#713f12">B</div>
+        <div style="flex:1">
+          <div class="user-name">Bob Ramphul</div>
+          <div class="user-meta">Technology · BMW i4 · EMP-0002</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:78%;background:#f59e0b"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+            <span class="score-text">78 / 100</span>
+            <span class="badge badge-fair">Moyen</span>
+          </div>
+        </div>
+      </div>
+      <div class="user-card">
+        <div class="avatar" style="background:#fef9c3;color:#713f12">D</div>
+        <div style="flex:1">
+          <div class="user-name">Dan Naidoo</div>
+          <div class="user-meta">Operations · Hyundai Ioniq 5 · EMP-0004</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:70%;background:#f59e0b"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+            <span class="score-text">70 / 100</span>
+            <span class="badge badge-fair">Moyen</span>
+          </div>
+        </div>
+      </div>
+      <div class="user-card">
+        <div class="avatar" style="background:#fee2e2;color:#991b1b">C</div>
+        <div style="flex:1">
+          <div class="user-name">Carol Lim</div>
+          <div class="user-meta">Strategy · Polestar 2 · EMP-0003</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:54%;background:#ef4444"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+            <span class="score-text">54 / 100</span>
+            <span class="badge badge-low">Faible</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="info-box mt-6">
+      <p>Mot de passe universel pour tous les comptes de démonstration : <strong>evolve123</strong><br>
+      Compte administrateur : <strong>admin@accenture.com</strong> — Compte utilisateur exemple : <strong>alice@accenture.com</strong></p>
+    </div>
+  </div>
+
+  <div class="mt-8">
+    <div class="section-label">Infrastructure technique</div>
+    <div class="card">
+      <div class="grid-3" style="gap:16px">
+        <div>
+          <h3>Application web</h3>
+          <p>Next.js 16 · React 19 · TypeScript · Tailwind CSS<br>Port : <strong>3001</strong></p>
+        </div>
+        <div>
+          <h3>Bornes (CSMS)</h3>
+          <p>Système de gestion des charges (NexLevel)<br>REST : <strong>3000</strong> · OCPP : <strong>9000</strong></p>
+        </div>
+        <div>
+          <h3>Base de données</h3>
+          <p>PostgreSQL via Prisma ORM<br>Port : <strong>5432</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Evolve — Démo Accenture · equipe-nullPointers</footer>
+</body>
+</html>

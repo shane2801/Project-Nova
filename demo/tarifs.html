@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evolve — Tarifs & CO₂</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.5}
+    .app-header{background:linear-gradient(135deg,#059669 0%,#047857 100%);color:white;padding:28px 0}
+    .inner{max-width:1100px;margin:0 auto;padding:0 36px}
+    .header-row{display:flex;align-items:center;gap:18px}
+    .logo{width:52px;height:52px;background:rgba(255,255,255,.18);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+    .app-name{font-size:30px;font-weight:800;letter-spacing:-1px}
+    .app-tagline{font-size:14px;opacity:.8;margin-top:3px}
+    .nav{background:#047857}
+    .nav-inner{max-width:1100px;margin:0 auto;padding:0 36px;display:flex;gap:2px}
+    .nav a{color:rgba(255,255,255,.7);text-decoration:none;font-size:13px;font-weight:500;padding:10px 14px;display:block;border-bottom:2px solid transparent;transition:all .15s}
+    .nav a:hover{color:white}
+    .nav a.active{color:white;border-bottom-color:#6ee7b7}
+    .main{max-width:1100px;margin:0 auto;padding:40px 36px}
+    h1{font-size:26px;font-weight:800;color:#0f172a;letter-spacing:-.5px}
+    h2{font-size:17px;font-weight:700;color:#0f172a;margin-bottom:12px}
+    h3{font-size:14px;font-weight:600;color:#0f172a;margin-bottom:6px}
+    p{font-size:14px;color:#475569;line-height:1.65}
+    .lead{font-size:15px;color:#334155;line-height:1.7}
+    .section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+    .card{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:24px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+    .mt-4{margin-top:16px}
+    .mt-6{margin-top:24px}
+    .mt-8{margin-top:32px}
+    .mb-2{margin-bottom:8px}
+    .mb-4{margin-bottom:16px}
+    .info-box{background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:14px 18px}
+    .info-box.amber{background:#fffbeb;border-color:#fde68a;border-left-color:#f59e0b}
+    .info-box.blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#3b82f6}
+    .info-box.slate{background:#f8fafc;border-color:#e2e8f0;border-left-color:#94a3b8}
+    .info-box p{font-size:13px;color:#166534}
+    .info-box.amber p{color:#92400e}
+    .info-box.blue p{color:#1e40af}
+    .info-box.slate p{color:#475569}
+
+    /* Time bar */
+    .time-bar{position:relative;height:56px;border-radius:10px;overflow:hidden;display:flex;margin:16px 0}
+    .time-seg{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:white;position:relative}
+    .time-seg-off{background:#94a3b8;flex:8} /* 0h-8h = 8 units */
+    .time-seg-day{background:#3b82f6;flex:10} /* 8h-18h = 10 units */
+    .time-seg-eve{background:#7c3aed;flex:4}  /* 18h-22h = 4 units */
+    .time-seg-off2{background:#94a3b8;flex:2} /* 22h-24h = 2 units */
+    .time-tick{position:absolute;bottom:-20px;font-size:11px;color:#64748b;font-weight:600;transform:translateX(-50%)}
+
+    /* Tariff cards */
+    .tariff-card{border-radius:12px;padding:24px;text-align:center;border:2px solid}
+    .tariff-day{background:#eff6ff;border-color:#93c5fd}
+    .tariff-eve{background:#f5f3ff;border-color:#c4b5fd}
+    .tariff-val{font-size:36px;font-weight:800;letter-spacing:-1px;margin:8px 0}
+    .tariff-unit{font-size:13px;font-weight:600}
+
+    /* Calc example */
+    .calc-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+    .calc-row:last-child{border-bottom:none;font-weight:700;font-size:16px;padding-top:14px}
+
+    /* CO2 formula */
+    .formula-step{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid #f1f5f9}
+    .formula-step:last-child{border-bottom:none}
+    .formula-num{width:28px;height:28px;border-radius:50%;background:#059669;color:white;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+    .formula-label{font-size:13px;font-weight:600;color:#0f172a}
+    .formula-value{font-size:13px;color:#64748b;margin-top:3px}
+    .formula-result{font-size:13px;font-weight:700;color:#059669}
+
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{background:#f8fafc;text-align:left;padding:9px 14px;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #e2e8f0}
+    td{padding:9px 14px;border-bottom:1px solid #f1f5f9;color:#334155}
+    tr:last-child td{border-bottom:none}
+    footer{background:#047857;color:rgba(255,255,255,.6);text-align:center;padding:18px;font-size:12px;margin-top:60px}
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="inner">
+    <div class="header-row">
+      <div class="logo">⚡</div>
+      <div>
+        <div class="app-name">Evolve</div>
+        <div class="app-tagline">Système de réservation de bornes de recharge — Accenture</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html">Accueil</a>
+    <a href="reservation.html">Réservation</a>
+    <a href="fiabilite.html">Score de fiabilité</a>
+    <a href="tarifs.html" class="active">Tarifs & CO₂</a>
+    <a href="administration.html">Administration</a>
+  </div>
+</nav>
+
+<div class="main">
+
+  <div class="section-label">Tarification & Durabilité</div>
+  <h1>Tarifs de recharge & estimation CO₂</h1>
+  <p class="lead" style="margin-top:10px">Evolve calcule automatiquement le coût estimé de chaque session de recharge en appliquant un tarif qui varie selon l'heure de la journée. L'application estime également le CO₂ économisé par rapport à un trajet équivalent en voiture à essence.</p>
+
+  <!-- Time bar -->
+  <div class="card mt-6">
+    <h2>Deux tarifs selon l'heure</h2>
+    <div style="position:relative;padding-bottom:28px">
+      <div class="time-bar">
+        <div class="time-seg time-seg-off"><span>Fermé</span><span class="time-tick" style="left:0">0h</span></div>
+        <div class="time-seg time-seg-day"><span>Tarif Journée · 5,50 MUR/kWh</span><span class="time-tick" style="left:0">8h</span></div>
+        <div class="time-seg time-seg-eve"><span>Tarif Soir · 8,50 MUR/kWh</span><span class="time-tick" style="left:0">18h</span></div>
+        <div class="time-seg time-seg-off2"><span>Fermé</span><span class="time-tick" style="left:0">22h</span><span class="time-tick" style="left:100%">24h</span></div>
+      </div>
+    </div>
+    <div class="grid-2 mt-6">
+      <div class="tariff-card tariff-day">
+        <div style="font-size:24px">☀️</div>
+        <div style="font-size:15px;font-weight:700;color:#1d4ed8;margin:8px 0">Tarif Journée</div>
+        <div style="font-size:13px;color:#3b82f6;margin-bottom:10px">8h00 — 17h59</div>
+        <div class="tariff-val" style="color:#1d4ed8">5,50</div>
+        <div class="tariff-unit" style="color:#3b82f6">MUR par kWh</div>
+      </div>
+      <div class="tariff-card tariff-eve">
+        <div style="font-size:24px">🌙</div>
+        <div style="font-size:15px;font-weight:700;color:#6d28d9;margin:8px 0">Tarif Soir</div>
+        <div style="font-size:13px;color:#7c3aed;margin-bottom:10px">18h00 — 21h59</div>
+        <div class="tariff-val" style="color:#6d28d9">8,50</div>
+        <div class="tariff-unit" style="color:#7c3aed">MUR par kWh</div>
+      </div>
+    </div>
+    <div class="info-box amber mt-4">
+      <p>Ces tarifs sont <strong>configurables par l'administrateur</strong> depuis la page Administration → section Tarif. Toute modification est immédiatement prise en compte pour les nouvelles sessions.</p>
+    </div>
+  </div>
+
+  <!-- Calc example -->
+  <div class="mt-8">
+    <div class="section-label">Exemple de calcul</div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Session journée (10h → 11h)</h2>
+        <p class="mb-4" style="font-size:13px;color:#64748b">Alice recharge son Tesla Model 3 pendant 1 heure le matin. La session consomme <strong>15 kWh</strong>.</p>
+        <div>
+          <div class="calc-row"><span>Énergie consommée</span><span>15 kWh</span></div>
+          <div class="calc-row"><span>Tarif applicable (avant 18h)</span><span style="color:#2563eb">5,50 MUR/kWh</span></div>
+          <div class="calc-row"><span>Calcul</span><span>15 × 5,50</span></div>
+          <div class="calc-row"><span style="color:#059669">Coût estimé</span><span style="color:#059669;font-size:22px">82,50 MUR</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Session soir (19h → 20h)</h2>
+        <p class="mb-4" style="font-size:13px;color:#64748b">Bob recharge son BMW i4 en soirée. La session consomme <strong>12 kWh</strong>.</p>
+        <div>
+          <div class="calc-row"><span>Énergie consommée</span><span>12 kWh</span></div>
+          <div class="calc-row"><span>Tarif applicable (18h ou après)</span><span style="color:#7c3aed">8,50 MUR/kWh</span></div>
+          <div class="calc-row"><span>Calcul</span><span>12 × 8,50</span></div>
+          <div class="calc-row"><span style="color:#059669">Coût estimé</span><span style="color:#059669;font-size:22px">102 MUR</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-box mt-4">
+      <p>💡 Les coûts sont des <strong>estimations</strong>. L'énergie réelle consommée est mesurée par la borne et transmise à l'application. Les données sont visibles dans le tableau de bord administrateur.</p>
+    </div>
+  </div>
+
+  <!-- CO2 -->
+  <div class="mt-8">
+    <div class="section-label">Estimation CO₂</div>
+    <h2>Comment est calculé le CO₂ économisé ?</h2>
+    <p class="mb-4">Recharger un véhicule électrique n'est pas neutre en carbone — la production d'électricité à Maurice émet du CO₂. Mais cela reste bien moins polluant qu'un trajet en voiture à essence. Evolve calcule le <strong>bénéfice net</strong>.</p>
+
+    <div class="card">
+      <h2>La formule expliquée simplement</h2>
+      <p style="font-size:13px;color:#64748b;margin-bottom:16px">Pour chaque kWh chargé, le raisonnement est le suivant :</p>
+      <div>
+        <div class="formula-step">
+          <div class="formula-num">1</div>
+          <div>
+            <div class="formula-label">Combien de kilomètres ce kWh permet-il de parcourir ?</div>
+            <div class="formula-value">Un véhicule électrique typique à Maurice (avec climatisation) parcourt environ <strong>5 km par kWh</strong>.</div>
+          </div>
+        </div>
+        <div class="formula-step">
+          <div class="formula-num">2</div>
+          <div>
+            <div class="formula-label">Combien d'essence une voiture ordinaire consommerait-elle pour ces 5 km ?</div>
+            <div class="formula-value">Une voiture moyenne à Maurice consomme environ <strong>8,5 litres pour 100 km</strong>, soit <strong>0,425 litre</strong> pour 5 km.</div>
+          </div>
+        </div>
+        <div class="formula-step">
+          <div class="formula-num">3</div>
+          <div>
+            <div class="formula-label">Quel CO₂ cette essence aurait-elle émis ?</div>
+            <div class="formula-value">Brûler 1 litre d'essence produit <strong>2,31 kg de CO₂</strong>. Donc : 0,425 litre × 2,31 = <strong>0,98 kg CO₂ évités</strong>.</div>
+          </div>
+        </div>
+        <div class="formula-step">
+          <div class="formula-num">4</div>
+          <div>
+            <div class="formula-label">Quel CO₂ le réseau électrique mauricien a-t-il émis pour produire ce kWh ?</div>
+            <div class="formula-value">Le réseau mauricien (charbon + fioul) émet <strong>0,83 kg de CO₂ par kWh</strong>. C'est le coût environnemental de la recharge.</div>
+          </div>
+        </div>
+        <div class="formula-step">
+          <div class="formula-num" style="background:#059669">✓</div>
+          <div>
+            <div class="formula-label">Bénéfice net</div>
+            <div class="formula-value">CO₂ évité − CO₂ émis = 0,98 − 0,83 = <span class="formula-result">0,15 kg de CO₂ économisé par kWh chargé</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="info-box blue mt-4">
+        <p>En résumé : recharger un VE à Maurice émet 6× moins de CO₂ qu'un trajet en voiture à essence équivalent, une fois la production d'électricité comptabilisée. Ce facteur est configurable par l'administrateur si le mix énergétique évolue.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hypotheses table -->
+  <div class="mt-8">
+    <div class="section-label">Hypothèses utilisées</div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Paramètre</th><th>Valeur</th><th>Source / Justification</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Intensité carbone du réseau mauricien</td>
+            <td><strong>0,83 kg CO₂/kWh</strong></td>
+            <td>CDM/UNFCCC — Standardized Baseline Mauritius (mix charbon + fioul)</td>
+          </tr>
+          <tr>
+            <td>Émissions de combustion de l'essence</td>
+            <td><strong>2,31 kg CO₂/L</strong></td>
+            <td>IPCC Guidelines for National Greenhouse Gas Inventories (standard international)</td>
+          </tr>
+          <tr>
+            <td>Consommation moyenne d'une voiture à Maurice</td>
+            <td><strong>8,5 L/100 km</strong></td>
+            <td>Estimation basée sur le parc automobile mauricien (trafic urbain, voitures d'occasion)</td>
+          </tr>
+          <tr>
+            <td>Efficacité d'un VE (climat tropical avec clim)</td>
+            <td><strong>5 km/kWh</strong></td>
+            <td>Études sur la consommation des VE en climat chaud (PMC 2025)</td>
+          </tr>
+          <tr>
+            <td><strong>Facteur CO₂ net</strong></td>
+            <td><strong>0,15 kg/kWh</strong></td>
+            <td>Calculé : (8,5/100 × 5 × 2,31) − 0,83</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="info-box amber mt-4">
+        <p>⚠️ Ces valeurs sont des <strong>estimations</strong> basées sur des moyennes. La consommation réelle varie selon le modèle du véhicule, la vitesse, la météo et les habitudes de conduite. Le facteur CO₂ est configurable dans Administration → Durabilité.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Evolve — Démo Accenture · equipe-nullPointers</footer>
+</body>
+</html>

@@ -79,7 +79,7 @@ export default function LoginPage() {
             <Zap className="w-5 h-5 text-primary" strokeWidth={2.5} />
           </div>
           <div>
-            <div className="font-bold text-xl leading-none">Nova</div>
+            <div className="font-bold text-xl leading-none">Evolve</div>
             <div className="text-[10px] text-slate-300 uppercase tracking-widest mt-1">
               EV Charging Platform
             </div>
@@ -139,7 +139,7 @@ export default function LoginPage() {
                 <Zap className="w-6 h-6 text-primary" />
               </h2>
               <p className="text-sm text-slate-400 mt-2">
-                Sign in to continue to Nova
+                Sign in to continue to Evolve
               </p>
             </div>
 
@@ -221,7 +221,7 @@ export default function LoginPage() {
           </div>
 
           <div className="text-xs text-slate-500 text-center mt-6">
-            © 2026 Nova · Accenture Mauritius
+            © 2026 Evolve · Accenture Mauritius
           </div>
         </div>
       </div>

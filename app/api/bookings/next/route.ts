@@ -10,7 +10,7 @@ export async function GET() {
     where: {
       userId: user.id,
       startAt: { gte: new Date() },
-      status: { in: ["reserved", "active"] },
+      status: { in: ["pending", "reserved", "active"] },
     },
     orderBy: { startAt: "asc" },
   });

@@ -31,11 +31,11 @@ const EV_FLEET = [
   { make: "Renault", models: ["Zoe", "Megane E-Tech"], yearRange: [2020, 2024] },
   { make: "Volvo", models: ["EX30", "EX40", "C40 Recharge"], yearRange: [2021, 2024] },
 ];
+// Only the two real CSMS charge points, so analytics stays consistent with the
+// booking screen (which lists stations from the CSMS).
 const STATIONS = [
   { identity: "CP-NEX-001", location: "NEX TOWER" },
-  { identity: "CP-NEX-002", location: "NEX TOWER" },
-  { identity: "CP-NXT-001", location: "NEX TERRACOM II" },
-  { identity: "CP-NXT-002", location: "NEX TERRACOM II" },
+  { identity: "CP-NEX-002", location: "NEX TERRACOM II" },
 ];
 
 function pick<T>(arr: T[]): T {
@@ -154,7 +154,7 @@ async function main() {
             csmsSessionId: null,
             userId: user.id,
             stationIdentity: station.identity,
-            connectorId: randInt(1, 4),
+            connectorId: 1,
             startTime,
             stopTime,
             energyWh,

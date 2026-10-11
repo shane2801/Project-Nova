@@ -1,9 +1,11 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { startNotificationScheduler, runOnce } from "@/lib/notification-scheduler";
+import { startMaintenanceScheduler } from "@/lib/maintenance-scheduler";
 
-// Kick the singleton on first load (idempotent)
+// Kick the singletons on first load (idempotent)
 startNotificationScheduler();
+startMaintenanceScheduler();
 
 export async function GET(req: Request) {
   const user = await getCurrentUser();
@@ -16,14 +18,17 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "50", 10), 100);
 
+  // Hide staggered notifications until their deliverAt has passed.
+  const due = { OR: [{ deliverAt: null }, { deliverAt: { lte: new Date() } }] };
+
   const [notifications, unreadCount] = await Promise.all([
     db.notification.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, ...due },
       orderBy: { createdAt: "desc" },
       take: limit,
     }),
     db.notification.count({
-      where: { userId: user.id, readAt: null },
+      where: { userId: user.id, readAt: null, ...due },
     }),
   ]);
 

@@ -13,6 +13,8 @@ type Booking = {
   status: string;
   location: string | null;
   simulatedSessionId?: number | null;
+  authPending?: boolean;
+  resolveAt?: string | null;
 };
 type LiveSession = {
   id: number;
@@ -84,6 +86,17 @@ export function MyBookingsList({
     }
   }
 
+  async function withdraw(id: number) {
+    if (!confirm("Withdraw this pending request?")) return;
+    const res = await fetch(`/api/bookings/${id}/release`, { method: "POST" });
+    if (res.ok) {
+      setBookings(bookings.map((b) => (b.id === id ? { ...b, status: "cancelled" } : b)));
+    } else {
+      const body = await res.json().catch(() => ({}));
+      alert(body.error ?? "Withdraw failed");
+    }
+  }
+
   if (bookings.length === 0) {
     return (
       <div className="bg-white border border-dashed border-slate-200 rounded-xl p-16 text-center">
@@ -110,6 +123,7 @@ export function MyBookingsList({
             });
           const isLive = matchingSession?.status === "Active";
           const canManage = b.status === "reserved";
+          const canWithdraw = b.status === "pending";
           return (
             <div
               key={b.id}
@@ -123,6 +137,20 @@ export function MyBookingsList({
                       {b.location ?? "Location unknown"}
                     </div>
                     <BookingStatusBadge status={b.status} live={isLive} />
+                    {b.authPending && (
+                      <span
+                        className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300"
+                        title="The charging network was unavailable when you booked. Your slot is saved and will be activated automatically once the link is restored."
+                      >
+                        Pending validation
+                      </span>
+                    )}
+                    {b.status === "pending" && b.resolveAt && (
+                      <span className="text-[11px] text-amber-700">
+                        Request under review · confirmed by{" "}
+                        {new Date(b.resolveAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-2">
                     <span className="font-mono">{b.stationIdentity}</span>
@@ -147,6 +175,16 @@ export function MyBookingsList({
                       </span>
                     </span>
                   </div>
+                  {canWithdraw && (
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        onClick={() => withdraw(b.id)}
+                        className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md px-3 py-1 text-xs font-medium transition-colors"
+                      >
+                        Withdraw request
+                      </button>
+                    </div>
+                  )}
                   {canManage && (
                     <div className="flex gap-2 mt-3">
                       <button
@@ -223,19 +261,27 @@ function BookingStatusBadge({ status, live }: { status: string; live?: boolean }
     );
   }
   const map: Record<string, string> = {
-    reserved: "bg-amber-50 text-amber-700 border-amber-200",
+    pending: "bg-amber-50 text-amber-700 border-amber-200",
+    reserved: "bg-emerald-50 text-emerald-700 border-emerald-200",
     active: "bg-blue-50 text-blue-700 border-blue-200",
     completed: "bg-slate-100 text-slate-600 border-slate-200",
     released: "bg-slate-50 text-slate-500 border-slate-200",
     cancelled: "bg-slate-50 text-slate-500 border-slate-200",
     transferred: "bg-slate-100 text-slate-600 border-slate-200",
+    rejected: "bg-rose-50 text-rose-700 border-rose-200",
+    no_show: "bg-rose-50 text-rose-700 border-rose-200",
+  };
+  const labels: Record<string, string> = {
+    pending: "Awaiting confirmation",
+    rejected: "Not confirmed",
+    no_show: "No-show",
   };
   return (
     <span
       className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${map[status] ?? "bg-slate-100 text-slate-600 border-slate-200"
         }`}
     >
-      {status}
+      {labels[status] ?? status}
     </span>
   );
 }

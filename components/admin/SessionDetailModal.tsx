@@ -96,7 +96,7 @@ export function SessionDetailModal({
                 </div>
                 <div className="text-sm font-semibold text-emerald-700 mt-1">kWh</div>
                 <div className="text-xs text-slate-500 mt-2">
-                  ≈ MUR {(data.session.energyWh / 1000 * 9.5).toFixed(0)} at retail rate
+                  ≈ MUR {data.session.costMur.toFixed(0)} at current tariff
                 </div>
               </div>
 

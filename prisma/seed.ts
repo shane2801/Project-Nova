@@ -26,6 +26,7 @@ await db.user.createMany({
         carModel: "Model 3",
         carYear: 2022,
         carPlate: "MU 1234 AB",
+        score: 92, // Good — reliable, gets first pick of freed slots
       },
       {
         email: "bob@accenture.com",
@@ -42,6 +43,7 @@ await db.user.createMany({
         carModel: "i4",
         carYear: 2023,
         carPlate: "MU 5678 CD",
+        score: 78, // Fair
       },
       {
         email: "carol@accenture.com",
@@ -58,6 +60,7 @@ await db.user.createMany({
         carModel: "2",
         carYear: 2024,
         carPlate: "MU 9012 EF",
+        score: 54, // Low — notified about freed slots last
       },
       {
         email: "dan@accenture.com",
@@ -74,6 +77,7 @@ await db.user.createMany({
         carModel: "Ioniq 5",
         carYear: 2023,
         carPlate: "MU 3456 GH",
+        score: 70, // Fair
       },
       {
         email: "admin@accenture.com",
@@ -90,6 +94,7 @@ await db.user.createMany({
         carModel: "EV6",
         carYear: 2024,
         carPlate: "MU 7890 IJ",
+        score: 88, // Good
       },
     ],
 });
@@ -98,6 +103,12 @@ await db.user.createMany({
       { key: "daily_minutes_per_user", value: "60" },
       { key: "slot_duration_minutes", value: "60" },
       { key: "booking_window_days", value: "1" },
+      { key: "release_delay_good_minutes", value: "0" },
+      { key: "release_delay_fair_minutes", value: "5" },
+      { key: "release_delay_low_minutes", value: "10" },
+      { key: "poll_window_near_minutes", value: "2" },
+      { key: "poll_window_far_minutes", value: "5" },
+      { key: "maintenance_buffer_slots", value: "1" },
     ],
   });
 

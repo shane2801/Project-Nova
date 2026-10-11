@@ -1,8 +1,7 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { csmsAuthorizeTag } from "@/lib/csms";
 import { SLOT_START_HOUR, SLOT_END_HOUR } from "@/lib/slots";
-import { notify } from "@/lib/notifications";
+import { getPollWindowMinutes, getMaintenanceBufferSlots } from "@/lib/booking-resolution";
 
 
 export async function POST(req: Request) {
@@ -55,7 +54,8 @@ if (typeof connectorId !== "number" || connectorId < 1) {
     where: {
       userId: user.id,
       startAt: { gte: startOfToday, lt: endOfToday },
-      status: { in: ["reserved", "active", "completed"] },
+      // Pending requests count toward the cap while in flight; freed if rejected.
+      status: { in: ["pending", "reserved", "active", "completed"] },
     },
   });
   const minutesUsed = existing.reduce(
@@ -69,52 +69,97 @@ if (typeof connectorId !== "number" || connectorId < 1) {
     );
   }
 
-  // Conflict check on this station for this exact slot
-const conflict = await db.booking.findFirst({
-  where: {
-    stationIdentity,
-    connectorId,
-    status: { in: ["reserved", "active"] },
-    AND: [{ startAt: { lt: endAt } }, { endAt: { gt: startAt } }],
-  },
-});
-  if (conflict) {
+  // Reject slots under maintenance or within its post-maintenance buffer.
+  const bufferMs = (await getMaintenanceBufferSlots()) * 60 * 60 * 1000;
+  const activeBlocks = await db.maintenanceBlock.findMany({
+    where: { active: true, stationIdentity, connectorId },
+  });
+  const blockedByMaintenance = activeBlocks.find(
+    (b) =>
+      (b.startAt < endAt && b.endAt > startAt) || // overlaps the maintenance window
+      (startAt >= b.endAt && startAt.getTime() < b.endAt.getTime() + bufferMs) // in buffer
+  );
+  if (blockedByMaintenance) {
+    const inBuffer = startAt >= blockedByMaintenance.endAt;
+    return Response.json(
+      {
+        error: inBuffer
+          ? "That slot is suspended as a buffer after scheduled maintenance."
+          : "That slot is under maintenance.",
+      },
+      { status: 409 }
+    );
+  }
+
+  // Slot already won by someone → it's taken, reject immediately.
+  const taken = await db.booking.findFirst({
+    where: {
+      stationIdentity,
+      connectorId,
+      status: { in: ["reserved", "active"] },
+      AND: [{ startAt: { lt: endAt } }, { endAt: { gt: startAt } }],
+    },
+  });
+  if (taken) {
     return Response.json({ error: "That slot is already booked." }, { status: 409 });
   }
 
-const booking = await db.booking.create({
-  data: {
-    userId: user.id,
-    stationIdentity,
-    connectorId,
-    startAt,
-    endAt,
-    status: "reserved",
-  },
-});
-
-  try {
-    await csmsAuthorizeTag({
-      idTag: user.rfidTag,
-      validFrom: startAt,
-      validTo: endAt,
+  // Already have a pending request for this slot → don't duplicate.
+  const dupPending = await db.booking.findFirst({
+    where: {
+      userId: user.id,
       stationIdentity,
-    });
-  } catch (err: any) {
-    await db.booking.delete({ where: { id: booking.id } });
-    return Response.json(
-      { error: `CSMS rejected: ${err.message}` },
-      { status: 502 }
-    );
+      connectorId,
+      status: "pending",
+      AND: [{ startAt: { lt: endAt } }, { endAt: { gt: startAt } }],
+    },
+  });
+  if (dupPending) {
+    return Response.json({ error: "You already have a pending request for this slot." }, { status: 409 });
   }
-await notify({
-  userId: user.id,
-  type: "booking_created",
-  title: "Booking confirmed",
-  body: `${stationIdentity} · Connector ${connectorId} · ${startAt.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}`,
-  data: { bookingId: booking.id, stationIdentity, connectorId },
-});
-  return Response.json({ ok: true, bookingId: booking.id });
+
+  // Bookings aren't reserved instantly. A request joins a short contention window
+  // for its slot; when the window closes, the resolver picks the winner by
+  // reliability score (then tenure). Join an open window if one exists, else open
+  // one (2 min for slots <1h away, 5 min otherwise — both admin-configurable).
+  const openWindow = await db.booking.findFirst({
+    where: {
+      stationIdentity,
+      connectorId,
+      status: "pending",
+      AND: [{ startAt: { lt: endAt } }, { endAt: { gt: startAt } }],
+    },
+    orderBy: { resolveAt: "asc" },
+    select: { resolveAt: true },
+  });
+
+  let resolveAt: Date;
+  if (openWindow?.resolveAt) {
+    resolveAt = openWindow.resolveAt;
+  } else {
+    const windowMin = await getPollWindowMinutes(startAt, now);
+    // Never resolve later than the slot start.
+    resolveAt = new Date(Math.min(now.getTime() + windowMin * 60_000, startAt.getTime()));
+  }
+
+  const booking = await db.booking.create({
+    data: {
+      userId: user.id,
+      stationIdentity,
+      connectorId,
+      startAt,
+      endAt,
+      status: "pending",
+      resolveAt,
+    },
+  });
+
+  return Response.json({
+    ok: true,
+    bookingId: booking.id,
+    status: "pending",
+    resolveAt: resolveAt.toISOString(),
+  });
 }
 
 function nextRoundHour(d: Date) {

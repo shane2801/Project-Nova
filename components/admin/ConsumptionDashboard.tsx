@@ -271,17 +271,17 @@ export function ConsumptionDashboard() {
         />
         <ClickableStatCard
           icon={<Leaf className="w-4 h-4" />}
-          label="CO₂ saved"
+          label="Est. CO₂ saved"
           value={loading || !data ? "—" : `${data.totals.co2SavedKg.toFixed(0)} kg`}
           color="emerald"
           sub="vs petrol"
         />
         <ClickableStatCard
           icon={<Banknote className="w-4 h-4" />}
-          label="Energy cost"
+          label="Est. energy cost"
           value={loading || !data ? "—" : `MUR ${data.totals.costMur.toFixed(0)}`}
           color="amber"
-          sub="@ 9.5/kWh"
+          sub="tiered day/evening rate"
         />
       </div>
 

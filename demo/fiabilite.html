@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evolve — Score de fiabilité</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.5}
+    .app-header{background:linear-gradient(135deg,#059669 0%,#047857 100%);color:white;padding:28px 0}
+    .inner{max-width:1100px;margin:0 auto;padding:0 36px}
+    .header-row{display:flex;align-items:center;gap:18px}
+    .logo{width:52px;height:52px;background:rgba(255,255,255,.18);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+    .app-name{font-size:30px;font-weight:800;letter-spacing:-1px}
+    .app-tagline{font-size:14px;opacity:.8;margin-top:3px}
+    .nav{background:#047857}
+    .nav-inner{max-width:1100px;margin:0 auto;padding:0 36px;display:flex;gap:2px}
+    .nav a{color:rgba(255,255,255,.7);text-decoration:none;font-size:13px;font-weight:500;padding:10px 14px;display:block;border-bottom:2px solid transparent;transition:all .15s}
+    .nav a:hover{color:white}
+    .nav a.active{color:white;border-bottom-color:#6ee7b7}
+    .main{max-width:1100px;margin:0 auto;padding:40px 36px}
+    h1{font-size:26px;font-weight:800;color:#0f172a;letter-spacing:-.5px}
+    h2{font-size:17px;font-weight:700;color:#0f172a;margin-bottom:12px}
+    h3{font-size:14px;font-weight:600;color:#0f172a;margin-bottom:6px}
+    p{font-size:14px;color:#475569;line-height:1.65}
+    .lead{font-size:15px;color:#334155;line-height:1.7}
+    .section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+    .card{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:24px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+    .mt-4{margin-top:16px}
+    .mt-6{margin-top:24px}
+    .mt-8{margin-top:32px}
+    .mb-2{margin-bottom:8px}
+    .mb-4{margin-bottom:16px}
+    .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+    .badge-good{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+    .badge-fair{background:#fef9c3;color:#713f12;border:1px solid #fde68a}
+    .badge-low{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+    .info-box{background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:14px 18px}
+    .info-box.amber{background:#fffbeb;border-color:#fde68a;border-left-color:#f59e0b}
+    .info-box.blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#3b82f6}
+    .info-box p{font-size:13px;color:#166534}
+    .info-box.amber p{color:#92400e}
+    .info-box.blue p{color:#1e40af}
+
+    /* Score scale */
+    .scale-bar{height:28px;border-radius:10px;background:linear-gradient(to right,#ef4444 0%,#f97316 20%,#eab308 40%,#84cc16 60%,#22c55e 85%,#16a34a 100%);position:relative;margin:12px 0}
+    .scale-marker{position:absolute;top:0;height:100%;width:2px;background:white;opacity:.8}
+    .scale-label{position:absolute;top:32px;font-size:11px;font-weight:600;color:#64748b;transform:translateX(-50%)}
+
+    /* User score cards */
+    .user-score{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:18px;display:flex;gap:16px;align-items:flex-start}
+    .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex-shrink:0}
+    .score-bar-wrap{height:8px;background:#f1f5f9;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+    .score-bar{height:100%;border-radius:99px;transition:width .3s}
+    .score-num{font-size:22px;font-weight:800;letter-spacing:-1px}
+
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{background:#f8fafc;text-align:left;padding:9px 14px;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #e2e8f0}
+    td{padding:9px 14px;border-bottom:1px solid #f1f5f9;color:#334155;vertical-align:top}
+    tr:last-child td{border-bottom:none}
+
+    .delta-plus{color:#16a34a;font-weight:700;font-size:15px}
+    .delta-minus{color:#dc2626;font-weight:700;font-size:15px}
+    .delta-neutral{color:#64748b;font-weight:700;font-size:15px}
+
+    .impact-row{display:flex;gap:20px;align-items:stretch;margin-top:0}
+    .impact-box{flex:1;border-radius:10px;padding:20px;border:1px solid}
+    .impact-good{background:#f0fdf4;border-color:#bbf7d0}
+    .impact-fair{background:#fffbeb;border-color:#fde68a}
+    .impact-low{background:#fff1f2;border-color:#fecdd3}
+
+    footer{background:#047857;color:rgba(255,255,255,.6);text-align:center;padding:18px;font-size:12px;margin-top:60px}
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="inner">
+    <div class="header-row">
+      <div class="logo">⚡</div>
+      <div>
+        <div class="app-name">Evolve</div>
+        <div class="app-tagline">Système de réservation de bornes de recharge — Accenture</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html">Accueil</a>
+    <a href="reservation.html">Réservation</a>
+    <a href="fiabilite.html" class="active">Score de fiabilité</a>
+    <a href="tarifs.html">Tarifs & CO₂</a>
+    <a href="administration.html">Administration</a>
+  </div>
+</nav>
+
+<div class="main">
+
+  <div class="section-label">Score de fiabilité</div>
+  <h1>Comprendre le score de fiabilité</h1>
+  <p class="lead" style="margin-top:10px">Le score de fiabilité est un indicateur entre <strong>0 et 100</strong> qui reflète le comportement d'un employé vis-à-vis de ses réservations. Il détermine sa priorité lors de la contention et la vitesse à laquelle il est notifié des créneaux libérés. Tout le monde commence avec un score de <strong>80</strong> (niveau de référence).</p>
+
+  <!-- Scale -->
+  <div class="card mt-6">
+    <h2>L'échelle du score</h2>
+    <div class="scale-bar">
+      <div class="scale-marker" style="left:60%"></div>
+      <div class="scale-marker" style="left:85%"></div>
+    </div>
+    <div style="position:relative;height:32px;margin-bottom:8px">
+      <span style="position:absolute;left:0;font-size:11px;font-weight:600;color:#dc2626">0</span>
+      <span style="position:absolute;left:60%;transform:translateX(-50%);font-size:11px;font-weight:600;color:#64748b">60</span>
+      <span style="position:absolute;left:80%;font-size:11px;font-weight:600;color:#64748b">80 (départ)</span>
+      <span style="position:absolute;left:85%;transform:translateX(-50%);font-size:11px;font-weight:600;color:#64748b">85</span>
+      <span style="position:absolute;right:0;font-size:11px;font-weight:600;color:#16a34a">100</span>
+    </div>
+    <div class="grid-3" style="margin-top:16px">
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:18px;text-align:center">
+        <div style="font-size:28px;font-weight:800;color:#16a34a">≥ 85</div>
+        <div style="margin:8px 0"><span class="badge badge-good">Bon ⭐</span></div>
+        <p style="font-size:13px;color:#166534">Accès prioritaire aux créneaux libérés. Notifié <strong>immédiatement</strong>.</p>
+      </div>
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:18px;text-align:center">
+        <div style="font-size:28px;font-weight:800;color:#d97706">60–84</div>
+        <div style="margin:8px 0"><span class="badge badge-fair">Moyen</span></div>
+        <p style="font-size:13px;color:#92400e">Notifié <strong>5 minutes après</strong> les membres Bon. Score de référence à maintenir.</p>
+      </div>
+      <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:18px;text-align:center">
+        <div style="font-size:28px;font-weight:800;color:#dc2626">< 60</div>
+        <div style="margin:8px 0"><span class="badge badge-low">Faible</span></div>
+        <p style="font-size:13px;color:#991b1b">Notifié <strong>10 minutes après</strong> les membres Bon. Priorité réduite en contention.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Events -->
+  <div class="mt-8">
+    <div class="section-label">Évolution du score</div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Événements qui modifient le score</h2>
+        <table>
+          <thead><tr><th>Événement</th><th>Impact</th><th>Explication</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>🔌 Recharge complétée</td>
+              <td><span class="delta-plus">+4</span></td>
+              <td>Session de recharge réelle terminée avec succès</td>
+            </tr>
+            <tr>
+              <td>❌ Absence (no-show)</td>
+              <td><span class="delta-minus">−15</span></td>
+              <td>Créneau réservé expiré sans aucune recharge</td>
+            </tr>
+            <tr>
+              <td>📅 Décroissance hebdomadaire</td>
+              <td><span class="delta-neutral">±3</span></td>
+              <td>Chaque semaine, le score se rapproche de 80 (le niveau de référence)</td>
+            </tr>
+            <tr>
+              <td>👤 Ajustement admin</td>
+              <td>Variable</td>
+              <td>Un administrateur peut ajuster manuellement le score si nécessaire</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="info-box amber mt-4">
+          <p><strong>Décroissance hebdomadaire :</strong> si votre score est au-dessus de 80, il descend légèrement chaque semaine (−3). S'il est en dessous, il remonte (+3). C'est un mécanisme de « pardon » : une mauvaise semaine se rattrape naturellement.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Exemple d'évolution</h2>
+        <p class="mb-4">Un employé commence avec 80 points. Voici comment son score évolue :</p>
+        <div style="background:#f8fafc;border-radius:8px;padding:16px;font-size:13px">
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9">
+            <span>🟢 Départ (score de référence)</span><span style="font-weight:700">80</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9">
+            <span>🔌 Recharge complétée (Lundi)</span><span style="font-weight:700;color:#16a34a">+4 → <strong>84</strong></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9">
+            <span>🔌 Recharge complétée (Mercredi)</span><span style="font-weight:700;color:#16a34a">+4 → <strong>88 ✅ Bon</strong></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9">
+            <span>❌ Absence (Vendredi)</span><span style="font-weight:700;color:#dc2626">−15 → <strong>73</strong></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9">
+            <span>📅 Décroissance hebdomadaire</span><span style="font-weight:700;color:#64748b">−3 → <strong>70</strong></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:7px 0">
+            <span>🔌 Deux recharges semaine suivante</span><span style="font-weight:700;color:#16a34a">+8 → <strong>78</strong></span>
+          </div>
+        </div>
+        <div class="info-box mt-4">
+          <p>Une seule absence peut effacer plusieurs semaines de recharges régulières. Il vaut mieux <strong>annuler à l'avance</strong> si vous ne pouvez pas vous présenter (aucune pénalité pour une annulation volontaire).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Impact -->
+  <div class="mt-8">
+    <div class="section-label">Impact du score sur l'expérience</div>
+    <h2>Deux effets concrets du score</h2>
+    <div class="impact-row mt-4">
+      <div class="impact-box impact-good">
+        <h3 style="color:#166534">1. Priorité dans la fenêtre de contention</h3>
+        <p style="font-size:13px;color:#166534;margin-top:6px">Quand plusieurs personnes demandent le même créneau, <strong>le score est le premier critère de sélection</strong>. Une personne avec un score de 92 bat toujours quelqu'un avec 78, même si ce dernier a fait sa demande en premier.</p>
+        <div style="margin-top:12px;background:rgba(255,255,255,.6);border-radius:8px;padding:12px;font-size:12px;color:#166534">
+          Exemple : Alice (92) > Bob (78) > Carol (54) pour le même créneau.
+        </div>
+      </div>
+      <div class="impact-box impact-fair">
+        <h3 style="color:#92400e">2. Délai de notification des créneaux libérés</h3>
+        <p style="font-size:13px;color:#92400e;margin-top:6px">Quand un créneau est libéré (annulation, transfert), les membres sont notifiés à des moments différents selon leur grade. Les <strong>Bon</strong> sont informés en premier, les <strong>Faible</strong> en dernier.</p>
+        <div style="margin-top:12px;background:rgba(255,255,255,.6);border-radius:8px;padding:12px;font-size:12px;color:#92400e">
+          <strong>Bon</strong> → notification immédiate (0 min)<br>
+          <strong>Moyen</strong> → notification après 5 min<br>
+          <strong>Faible</strong> → notification après 10 min
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Demo users -->
+  <div class="mt-8">
+    <div class="section-label">Scores des utilisateurs de démonstration</div>
+    <div class="grid-2">
+      <div class="user-score">
+        <div class="avatar" style="background:#dcfce7;color:#166534">A</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;color:#0f172a">Alice Dubois <span class="badge badge-good" style="margin-left:8px">Bon</span></div>
+          <div style="font-size:12px;color:#64748b">Technology · Tesla Model 3 · Depuis 2021</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:92%;background:#16a34a"></div></div>
+          <div class="score-num" style="color:#16a34a">92</div>
+          <div style="font-size:12px;color:#64748b;margin-top:2px">Notifications immédiates · Priorité maximale</div>
+        </div>
+      </div>
+      <div class="user-score">
+        <div class="avatar" style="background:#fef9c3;color:#713f12">B</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;color:#0f172a">Bob Ramphul <span class="badge badge-fair" style="margin-left:8px">Moyen</span></div>
+          <div style="font-size:12px;color:#64748b">Technology · BMW i4 · Depuis 2018</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:78%;background:#f59e0b"></div></div>
+          <div class="score-num" style="color:#d97706">78</div>
+          <div style="font-size:12px;color:#64748b;margin-top:2px">Notifications après 5 min · Priorité standard</div>
+        </div>
+      </div>
+      <div class="user-score">
+        <div class="avatar" style="background:#fef9c3;color:#713f12">D</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;color:#0f172a">Dan Naidoo <span class="badge badge-fair" style="margin-left:8px">Moyen</span></div>
+          <div style="font-size:12px;color:#64748b">Operations · Hyundai Ioniq 5 · Depuis 2023</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:70%;background:#f59e0b"></div></div>
+          <div class="score-num" style="color:#d97706">70</div>
+          <div style="font-size:12px;color:#64748b;margin-top:2px">Notifications après 5 min · Priorité standard</div>
+        </div>
+      </div>
+      <div class="user-score">
+        <div class="avatar" style="background:#fee2e2;color:#991b1b">C</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600;color:#0f172a">Carol Lim <span class="badge badge-low" style="margin-left:8px">Faible</span></div>
+          <div style="font-size:12px;color:#64748b">Strategy · Polestar 2 · Depuis 2013</div>
+          <div class="score-bar-wrap"><div class="score-bar" style="width:54%;background:#ef4444"></div></div>
+          <div class="score-num" style="color:#dc2626">54</div>
+          <div style="font-size:12px;color:#64748b;margin-top:2px">Notifications après 10 min · Priorité réduite</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-box mt-6">
+      <p>💡 Les employés peuvent <strong>consulter leur historique de score</strong> dans leur espace personnel, avec le détail de chaque événement (+4 recharge, −15 absence, décroissance hebdomadaire). Cette transparence les encourage à adopter de bons comportements.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>Evolve — Démo Accenture · equipe-nullPointers</footer>
+</body>
+</html>

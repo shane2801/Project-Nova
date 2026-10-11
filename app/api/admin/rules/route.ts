@@ -7,7 +7,18 @@ const KNOWN_RULES = [
   "booking_window_days",
   "reminder_lead_minutes",
   "transfer_cutoff_minutes",
+  "release_delay_good_minutes",
+  "release_delay_fair_minutes",
+  "release_delay_low_minutes",
+  "poll_window_near_minutes",
+  "poll_window_far_minutes",
+  "maintenance_buffer_slots",
+  "tariff_day_per_kwh",
+  "tariff_evening_per_kwh",
+  "co2_factor_per_kwh",
 ];
+
+const FLOAT_RULES = ["tariff_day_per_kwh", "tariff_evening_per_kwh", "co2_factor_per_kwh"];
 
 export async function GET() {
   await requireAdmin();
@@ -37,8 +48,12 @@ export async function POST(req: Request) {
       return Response.json({ error: `Unknown rule: ${key}` }, { status: 400 });
     }
     const num = Number(value);
-    if (!Number.isInteger(num) || num < 0) {
-      return Response.json({ error: `Rule ${key} must be a non-negative integer` }, { status: 400 });
+    const isFloat = FLOAT_RULES.includes(key);
+    if (isNaN(num) || num < 0 || (!isFloat && !Number.isInteger(num))) {
+      return Response.json(
+        { error: `Rule ${key} must be a non-negative ${isFloat ? "number" : "integer"}` },
+        { status: 400 }
+      );
     }
     // Sanity caps so admin can't break the app with absurd values
     if (key === "daily_minutes_per_user" && (num < 15 || num > 480)) {
@@ -55,6 +70,21 @@ export async function POST(req: Request) {
     }
     if (key === "transfer_cutoff_minutes" && (num < 0 || num > 1440)) {
       return Response.json({ error: "Transfer cutoff must be 0 to 1440 minutes" }, { status: 400 });
+    }
+    if (key.startsWith("release_delay_") && num > 120) {
+      return Response.json({ error: "Release delay must be 0 to 120 minutes" }, { status: 400 });
+    }
+    if (key.startsWith("poll_window_") && (num < 1 || num > 60)) {
+      return Response.json({ error: "Poll window must be 1 to 60 minutes" }, { status: 400 });
+    }
+    if (key === "maintenance_buffer_slots" && num > 6) {
+      return Response.json({ error: "Maintenance buffer must be 0 to 6 slots" }, { status: 400 });
+    }
+    if (key.startsWith("tariff_") && (num <= 0 || num > 100)) {
+      return Response.json({ error: "Tariff must be between 0.01 and 100 MUR/kWh" }, { status: 400 });
+    }
+    if (key === "co2_factor_per_kwh" && (num <= 0 || num > 10)) {
+      return Response.json({ error: "CO₂ factor must be between 0.01 and 10 kg/kWh" }, { status: 400 });
     }
     updates.push({ key, value: String(num) });
   }

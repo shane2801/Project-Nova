@@ -21,6 +21,8 @@ type Station = {
 type Payload = {
   stations: Station[];
   fetchedAt: string;
+  degraded?: boolean;
+  asOf?: string | null;
 };
 
 export function NetworkStatus() {
@@ -92,17 +94,26 @@ export function NetworkStatus() {
       <div className="flex items-center justify-between mb-3">
         <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
           Network status
-          <span className="text-primary normal-case tracking-normal flex items-center gap-1">
-            ·
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary"></span>
+          {data.degraded ? (
+            <span className="text-amber-600 normal-case tracking-normal flex items-center gap-1">
+              ·
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+              cached
             </span>
-            live
-          </span>
+          ) : (
+            <span className="text-primary normal-case tracking-normal flex items-center gap-1">
+              ·
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary"></span>
+              </span>
+              live
+            </span>
+          )}
         </div>
         <div className="text-[10px] font-mono text-slate-400">
-          Updated {fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          {data.degraded ? "As of" : "Updated"}{" "}
+          {fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
         </div>
       </div>
 

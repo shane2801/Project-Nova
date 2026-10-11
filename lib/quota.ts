@@ -10,7 +10,7 @@ export async function minutesUsedToday(userId: number, now: Date = new Date()): 
     where: {
       userId,
       startAt: { gte: startOfDay, lt: endOfDay },
-      status: { in: ["reserved", "active", "completed"] },
+      status: { in: ["pending", "reserved", "active", "completed"] },
     },
   });
 

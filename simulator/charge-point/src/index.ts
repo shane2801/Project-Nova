@@ -42,12 +42,33 @@ async function main(): Promise<void> {
   await cp.connect();
   console.log(`${identity} connected.\n`);
 
+  // Graceful shutdown. Any of these ends the charge cleanly (StopTransaction +
+  // StatusNotification → Available) instead of leaving the connector stuck in
+  // "Charging":
+  //   • Ctrl+C in the terminal            → SIGINT
+  //   • POSIX kill                        → SIGTERM
+  //   • the app's Stop button             → writes "stop" to our stdin
+  const controller = new AbortController();
+  let stopping = false;
+  const requestStop = () => {
+    if (stopping) return;
+    stopping = true;
+    controller.abort();
+  };
+  process.once('SIGINT', requestStop);
+  process.once('SIGTERM', requestStop);
+  process.stdin.on('data', (chunk: Buffer) => {
+    if (chunk.toString().toLowerCase().includes('stop')) requestStop();
+  });
+  process.stdin.resume();
+
   await runFullCharge(cp, {
     idTag,
     durationMs: duration,
     meterStart: start,
     peakPowerW: power,
     intervalMs: interval,
+    signal: controller.signal,
   });
 
   await cp.disconnect();

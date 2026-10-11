@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evolve — Administration</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:#0f172a;line-height:1.5}
+    .app-header{background:linear-gradient(135deg,#059669 0%,#047857 100%);color:white;padding:28px 0}
+    .inner{max-width:1100px;margin:0 auto;padding:0 36px}
+    .header-row{display:flex;align-items:center;gap:18px}
+    .logo{width:52px;height:52px;background:rgba(255,255,255,.18);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+    .app-name{font-size:30px;font-weight:800;letter-spacing:-1px}
+    .app-tagline{font-size:14px;opacity:.8;margin-top:3px}
+    .nav{background:#047857}
+    .nav-inner{max-width:1100px;margin:0 auto;padding:0 36px;display:flex;gap:2px}
+    .nav a{color:rgba(255,255,255,.7);text-decoration:none;font-size:13px;font-weight:500;padding:10px 14px;display:block;border-bottom:2px solid transparent;transition:all .15s}
+    .nav a:hover{color:white}
+    .nav a.active{color:white;border-bottom-color:#6ee7b7}
+    .main{max-width:1100px;margin:0 auto;padding:40px 36px}
+    h1{font-size:26px;font-weight:800;color:#0f172a;letter-spacing:-.5px}
+    h2{font-size:17px;font-weight:700;color:#0f172a;margin-bottom:12px}
+    h3{font-size:14px;font-weight:600;color:#0f172a;margin-bottom:6px}
+    p{font-size:14px;color:#475569;line-height:1.65}
+    .lead{font-size:15px;color:#334155;line-height:1.7}
+    .section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+    .card{background:white;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+    .card-header{padding:16px 24px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:12px}
+    .card-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+    .card-title{font-size:15px;font-weight:700;color:#0f172a}
+    .card-desc{font-size:12px;color:#64748b;margin-top:2px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .mt-4{margin-top:16px}
+    .mt-6{margin-top:24px}
+    .mt-8{margin-top:32px}
+    .mb-4{margin-bottom:16px}
+    .info-box{background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:14px 18px}
+    .info-box.amber{background:#fffbeb;border-color:#fde68a;border-left-color:#f59e0b}
+    .info-box.blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#3b82f6}
+    .info-box p{font-size:13px;color:#166534}
+    .info-box.amber p{color:#92400e}
+    .info-box.blue p{color:#1e40af}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{background:#f8fafc;text-align:left;padding:10px 20px;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #e2e8f0}
+    td{padding:11px 20px;border-bottom:1px solid #f8fafc;color:#334155;vertical-align:top}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:#fafafa}
+    .val{font-family:monospace;font-size:13px;font-weight:700;color:#059669;background:#f0fdf4;padding:2px 8px;border-radius:4px;white-space:nowrap}
+    .key{font-family:monospace;font-size:11px;color:#94a3b8}
+    .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+    .badge-configurable{background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe}
+    .badge-fixed{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+
+    /* Admin section cards */
+    .rule-section{background:white;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:20px}
+    .rule-header{padding:16px 24px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:12px}
+    .rule-icon{font-size:20px}
+    .rule-title{font-size:15px;font-weight:700;color:#0f172a}
+    .rule-subtitle{font-size:12px;color:#64748b;margin-top:2px}
+
+    /* Navigation path */
+    .nav-path{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;color:#475569;margin-bottom:20px}
+    .nav-path span{color:#94a3b8}
+
+    footer{background:#047857;color:rgba(255,255,255,.6);text-align:center;padding:18px;font-size:12px;margin-top:60px}
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="inner">
+    <div class="header-row">
+      <div class="logo">⚡</div>
+      <div>
+        <div class="app-name">Evolve</div>
+        <div class="app-tagline">Système de réservation de bornes de recharge — Accenture</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html">Accueil</a>
+    <a href="reservation.html">Réservation</a>
+    <a href="fiabilite.html">Score de fiabilité</a>
+    <a href="tarifs.html">Tarifs & CO₂</a>
+    <a href="administration.html" class="active">Administration</a>
+  </div>
+</nav>
+
+<div class="main">
+
+  <div class="section-label">Administration</div>
+  <h1>Panneau d'administration & règles</h1>
+  <p class="lead" style="margin-top:10px">L'administrateur dispose d'un panneau complet accessible depuis l'application. Il peut modifier toutes les règles de fonctionnement sans intervention technique. Les changements sont appliqués immédiatement.</p>
+
+  <div class="nav-path mt-6">
+    Se connecter avec <strong style="color:#0f172a;margin:0 4px">admin@accenture.com</strong> <span>→</span> Menu <strong style="color:#0f172a;margin:0 4px">Administration</strong> <span>→</span> Onglet <strong style="color:#0f172a;margin:0 4px">Règles</strong>
+  </div>
+
+  <!-- Section 1: Booking rules -->
+  <div class="rule-section">
+    <div class="rule-header">
+      <div class="rule-icon">📅</div>
+      <div>
+        <div class="rule-title">Règles de réservation</div>
+        <div class="rule-subtitle">Paramètres qui définissent comment les employés réservent et utilisent les bornes</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Règle</th><th>Valeur par défaut</th><th>Ce que ça fait</th><th>Plage autorisée</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600">Quota journalier par personne</div>
+            <div class="key">daily_minutes_per_user</div>
+          </td>
+          <td><span class="val">60 min</span></td>
+          <td>Durée maximale de recharge par employé et par jour. Au-delà, de nouveaux créneaux ne peuvent plus être réservés.</td>
+          <td>15 – 480 min</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Durée d'un créneau</div>
+            <div class="key">slot_duration_minutes</div>
+          </td>
+          <td><span class="val">60 min</span></td>
+          <td>Durée de chaque case horaire dans la grille de réservation. Modifier cette valeur ne change pas les réservations déjà effectuées.</td>
+          <td>30 ou 60 min</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Fenêtre de réservation</div>
+            <div class="key">booking_window_days</div>
+          </td>
+          <td><span class="val">1 jour</span></td>
+          <td>Combien de jours à l'avance un employé peut réserver. « 1 » = aujourd'hui seulement. « 7 » = jusqu'à une semaine à l'avance.</td>
+          <td>1 – 30 jours</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Délai de rappel</div>
+            <div class="key">reminder_lead_minutes</div>
+          </td>
+          <td><span class="val">—</span></td>
+          <td>Combien de minutes avant le début d'un créneau une notification de rappel est envoyée à l'employé.</td>
+          <td>0 – 120 min</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Délai limite de transfert</div>
+            <div class="key">transfer_cutoff_minutes</div>
+          </td>
+          <td><span class="val">—</span></td>
+          <td>Un transfert de créneau à un collègue doit être initié au moins X minutes avant le début. Passé ce délai, le transfert est bloqué.</td>
+          <td>0 – 1440 min</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 2: Contention -->
+  <div class="rule-section">
+    <div class="rule-header">
+      <div class="rule-icon">⚖️</div>
+      <div>
+        <div class="rule-title">Fenêtres de contention</div>
+        <div class="rule-subtitle">Durée pendant laquelle plusieurs demandes peuvent coexister avant qu'un gagnant soit désigné</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Règle</th><th>Valeur par défaut</th><th>Ce que ça fait</th><th>Plage autorisée</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600">Fenêtre courte (créneau imminent)</div>
+            <div class="key">poll_window_near_minutes</div>
+          </td>
+          <td><span class="val">2 min</span></td>
+          <td>Pour un créneau qui commence dans moins d'1 heure. La fenêtre est plus courte pour permettre une confirmation rapide.</td>
+          <td>1 – 60 min</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Fenêtre longue (créneau futur)</div>
+            <div class="key">poll_window_far_minutes</div>
+          </td>
+          <td><span class="val">5 min</span></td>
+          <td>Pour un créneau qui commence dans 1 heure ou plus. La fenêtre est plus longue pour maximiser la participation.</td>
+          <td>1 – 60 min</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="padding:14px 20px;background:#f8fafc;border-top:1px solid #f1f5f9">
+      <p style="font-size:12px;color:#64748b">💡 Une fenêtre plus longue donne plus de chances à différentes personnes de postuler, mais ralentit la confirmation. Une fenêtre plus courte est plus réactive mais peut avantager les utilisateurs connectés en permanence.</p>
+    </div>
+  </div>
+
+  <!-- Section 3: Notifications -->
+  <div class="rule-section">
+    <div class="rule-header">
+      <div class="rule-icon">🔔</div>
+      <div>
+        <div class="rule-title">Délais de notification — créneaux libérés</div>
+        <div class="rule-subtitle">Quand un créneau est annulé ou libéré, les employés sont notifiés à des moments différents selon leur grade</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Règle</th><th>Valeur par défaut</th><th>Ce que ça fait</th><th>Plage autorisée</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600">Délai grade Bon ⭐</div>
+            <div class="key">release_delay_good_minutes</div>
+          </td>
+          <td><span class="val">0 min</span></td>
+          <td>Les membres Bon sont notifiés <strong>immédiatement</strong> quand un créneau se libère. Avantage de la fiabilité.</td>
+          <td>0 – 120 min</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Délai grade Moyen</div>
+            <div class="key">release_delay_fair_minutes</div>
+          </td>
+          <td><span class="val">5 min</span></td>
+          <td>Les membres Moyen reçoivent la notification 5 minutes après les membres Bon.</td>
+          <td>0 – 120 min</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Délai grade Faible</div>
+            <div class="key">release_delay_low_minutes</div>
+          </td>
+          <td><span class="val">10 min</span></td>
+          <td>Les membres Faible reçoivent la notification 10 minutes après les membres Bon. Incite à améliorer son comportement.</td>
+          <td>0 – 120 min</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="padding:14px 20px;background:#f8fafc;border-top:1px solid #f1f5f9">
+      <p style="font-size:12px;color:#64748b">⚠️ Ces délais devraient être croissants : délai Bon ≤ délai Moyen ≤ délai Faible. L'application ne force pas cet ordre mais il est fortement recommandé.</p>
+    </div>
+  </div>
+
+  <!-- Section 4: Maintenance -->
+  <div class="rule-section">
+    <div class="rule-header">
+      <div class="rule-icon">🔧</div>
+      <div>
+        <div class="rule-title">Maintenance</div>
+        <div class="rule-subtitle">Paramètre de sécurité post-maintenance</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Règle</th><th>Valeur par défaut</th><th>Ce que ça fait</th><th>Plage autorisée</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600">Tampon après maintenance</div>
+            <div class="key">maintenance_buffer_slots</div>
+          </td>
+          <td><span class="val">1 créneau</span></td>
+          <td>Nombre de créneaux automatiquement suspendus juste après une période de maintenance. Préserve une marge si l'intervention dépasse le temps prévu. 0 = aucun tampon.</td>
+          <td>0 – 6 créneaux</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 5: Tariff -->
+  <div class="rule-section">
+    <div class="rule-header">
+      <div class="rule-icon">💰</div>
+      <div>
+        <div class="rule-title">Tarification</div>
+        <div class="rule-subtitle">Tarifs énergétiques appliqués selon l'heure de la session</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Règle</th><th>Valeur par défaut</th><th>Ce que ça fait</th><th>Plage autorisée</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600">Tarif journée ☀️</div>
+            <div class="key">tariff_day_per_kwh</div>
+          </td>
+          <td><span class="val">5,50 MUR/kWh</span></td>
+          <td>Tarif appliqué aux sessions commençant entre <strong>8h00 et 17h59</strong>. Correspond aux heures de bureau normales.</td>
+          <td>0,01 – 100 MUR</td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600">Tarif soirée 🌙</div>
+            <div class="key">tariff_evening_per_kwh</div>
+          </td>
+          <td><span class="val">8,50 MUR/kWh</span></td>
+          <td>Tarif appliqué aux sessions commençant entre <strong>18h00 et 21h59</strong>. Reflète la demande plus forte en soirée.</td>
+          <td>0,01 – 100 MUR</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 6: Sustainability -->
+  <div class="rule-section">
+    <div class="rule-header">
+      <div class="rule-icon">🌿</div>
+      <div>
+        <div class="rule-title">Durabilité</div>
+        <div class="rule-subtitle">Facteur utilisé pour estimer l'impact environnemental des recharges</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Règle</th><th>Valeur par défaut</th><th>Ce que ça fait</th><th>Plage autorisée</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600">Facteur CO₂ économisé</div>
+            <div class="key">co2_factor_per_kwh</div>
+          </td>
+          <td><span class="val">0,15 kg CO₂/kWh</span></td>
+          <td>CO₂ net économisé par kWh chargé (émissions essence évitées moins émissions réseau). Basé sur le mix énergétique mauricien (0,83 kg/kWh) et une consommation moyenne de 8,5 L/100 km.</td>
+          <td>0,01 – 10 kg</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="padding:14px 20px;background:#f8fafc;border-top:1px solid #f1f5f9">
+      <p style="font-size:12px;color:#64748b">💡 Si la part des énergies renouvelables dans le réseau mauricien augmente, l'intensité carbone du réseau diminue et le bénéfice net par kWh rechargé augmente. Mettre à jour ce facteur en conséquence.</p>
+    </div>
+  </div>
+
+  <!-- Other admin features -->
+  <div class="mt-8">
+    <div class="section-label">Autres fonctionnalités admin</div>
+    <div class="grid-2">
+      <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px">
+        <h3>📊 Tableau de bord consommation</h3>
+        <p style="margin-top:8px">Vue agrégée de toutes les sessions de recharge : énergie totale, coût estimé, CO₂ économisé, répartition par utilisateur, département, modèle de voiture et heure de la journée. Filtrable par période.</p>
+      </div>
+      <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px">
+        <h3>👥 Gestion des utilisateurs</h3>
+        <p style="margin-top:8px">Consultation des profils, historique de réservations, sessions de recharge, score de fiabilité détaillé par événement. L'admin peut ajuster manuellement un score si nécessaire.</p>
+      </div>
+      <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px">
+        <h3>🔧 Gestion de la maintenance</h3>
+        <p style="margin-top:8px">Planification des interventions sur les bornes, avec date/heure de début et de fin, motif, et activation automatique. Possibilité d'extension +1 heure en cours d'intervention.</p>
+      </div>
+      <div style="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px">
+        <h3>🤖 Insights IA</h3>
+        <p style="margin-top:8px">Un modèle d'IA local (Ollama / llama3.2) analyse 90 jours d'historique anonymisé et génère des recommandations opérationnelles : patterns d'utilisation, heures de pointe, tendances.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box blue mt-6">
+    <p><strong>Compte administrateur de démonstration</strong><br>
+    Email : <strong>admin@accenture.com</strong> · Mot de passe : <strong>evolve123</strong><br>
+    Accès complet à toutes les sections admin : Tableau de bord, Utilisateurs, Maintenance, Règles, Insights IA.</p>
+  </div>
+
+</div>
+
+<footer>Evolve — Démo Accenture · equipe-nullPointers</footer>
+</body>
+</html>

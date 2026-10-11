@@ -3,12 +3,13 @@ import { getCurrentUser } from "@/lib/session";
 import { ConditionalHeader } from "@/components/ConditionalHeader";
 import { ConditionalMain } from "@/components/ConditionalMain";
 import { TimeMachine } from "@/components/TimeMachine";
+import { DegradedBanner } from "@/components/DegradedBanner";
 export const metadata = { title: "Evolve — Intelligent EV Charging" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -18,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body className="min-h-screen bg-slate-50 antialiased">
-        
+        <DegradedBanner />
         <ConditionalHeader
           userId={user?.id ?? null}
           userName={user?.name ?? null}

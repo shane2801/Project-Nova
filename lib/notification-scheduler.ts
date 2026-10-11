@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
 import { notify, type NotificationType } from "@/lib/notifications";
+import { runGradingMaintenance } from "@/lib/grading";
+import { resolvePendingBookings } from "@/lib/booking-resolution";
 
 const POLL_INTERVAL_MS = 60_000;  // every 60 seconds
 
@@ -25,6 +27,16 @@ export function startNotificationScheduler() {
 // Public entry point — also called from /api/notifications GET as a safety net
 export async function runOnce() {
   const now = new Date();
+
+  // Resolve any booking-contention windows that have closed (self-throttled).
+  await resolvePendingBookings().catch((err) =>
+    console.error("[booking-resolution] failed:", err),
+  );
+
+  // Reliability scoring maintenance (self-throttled to ~once/min).
+  await runGradingMaintenance().catch((err) =>
+    console.error("[grading] maintenance failed:", err),
+  );
 
   // Window of 1 minute starting at "T - threshold", giving us [T - threshold, T - threshold + 1min]
   // We look at bookings whose startAt or endAt falls in those windows.

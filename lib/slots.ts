@@ -1,4 +1,4 @@
-export type SlotState = "available" | "booked" | "past" | "live" | "blocked";
+export type SlotState = "available" | "booked" | "past" | "live" | "blocked" | "suspended";
 
 export type Slot = {
   hour: number;
@@ -36,8 +36,13 @@ export function computeSlots(opts: {
   stationIdentity: string;
   connectorId?: number;
   connectorStatus?: string;
+  // Slots to suspend immediately AFTER a maintenance block, as a buffer in case
+  // the work overruns. Defaults to 1. Admin-configurable (maintenance_buffer_slots).
+  maintenanceBufferSlots?: number;
 }): Slot[] {
   const { now, connectorStatus, connectorId } = opts;
+  const bufferSlots = Math.max(0, opts.maintenanceBufferSlots ?? 1);
+  const SLOT_MS = 60 * 60 * 1000;
   const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
 
@@ -75,6 +80,15 @@ export function computeSlots(opts: {
     const block = relevantBlocks.find(
       (b) => b.startAt < slotEnd && b.endAt > slotStart
     );
+    // Buffer: this slot starts within N slots after a maintenance block ends.
+    const bufferBlock =
+      bufferSlots > 0
+        ? relevantBlocks.find(
+            (b) =>
+              slotStart.getTime() >= b.endAt.getTime() &&
+              slotStart.getTime() < b.endAt.getTime() + bufferSlots * SLOT_MS
+          )
+        : undefined;
 
     const slotIsNow = now >= slotStart && now < slotEnd;
 
@@ -89,12 +103,20 @@ export function computeSlots(opts: {
     } else if (block) {
       state = "blocked";
       blockReason = block.reason;
+    } else if (bufferBlock && slotEnd > now) {
+      state = "suspended";
+      blockReason = "Buffer after maintenance (in case it overruns)";
     } else if (slotIsNow && chargerIsInUseNow) {
       state = "live";
     } else if (slotEnd <= now) {
       state = "past";
     } else {
       state = "available";
+    }
+
+    // Any slot whose time has fully elapsed is past, regardless of booking status.
+    if (state !== "live" && slotEnd <= now) {
+      state = "past";
     }
 
     slots.push({ hour: h, startAt: slotStart, endAt: slotEnd, state, bookedBy, blockReason });

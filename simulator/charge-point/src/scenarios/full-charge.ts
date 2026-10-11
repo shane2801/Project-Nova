@@ -13,6 +13,12 @@ export interface FullChargeOptions {
   peakPowerW?: number;
   /** MeterValues reporting interval in ms (default: 10 000) */
   intervalMs?: number;
+  /**
+   * Abort signal for a graceful local stop (Ctrl+C / SIGTERM / app Stop button).
+   * When aborted mid-charge, the loop ends and the normal
+   * StopTransaction → Available teardown still runs.
+   */
+  signal?: AbortSignal;
 }
 
 /**
@@ -28,6 +34,7 @@ export async function runFullCharge(cp: ChargePoint, opts: FullChargeOptions): P
     meterStart  = 0,
     peakPowerW  = 7_400,
     intervalMs  = 10_000,
+    signal,
   } = opts;
 
   const log = (msg: string) => console.log(`[${cp.identity}] ${msg}`);
@@ -55,17 +62,38 @@ export async function runFullCharge(cp: ChargePoint, opts: FullChargeOptions): P
   const startedAt   = Date.now();
 
   await new Promise<void>((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      resolve();
+    };
+
     // Register RemoteStopTransaction handler so the CSMS can interrupt the charge
     cp.onRemoteStop((txId) => {
       if (txId === transactionId) {
         log(`RemoteStop received (txId=${txId})`);
         stopReason = 'Remote';
-        resolve();
+        finish();
       }
     });
 
+    // Local stop (Ctrl+C / SIGTERM / app Stop button) — end the charge cleanly
+    if (signal) {
+      const onAbort = () => {
+        log('Stop requested — ending charge gracefully');
+        stopReason = 'Local';
+        finish();
+      };
+      if (signal.aborted) onAbort();
+      else signal.addEventListener('abort', onAbort, { once: true });
+    }
+
     const tick = () => {
-      if (Date.now() - startedAt >= durationMs) { resolve(); return; }
+      if (done) return;
+      if (Date.now() - startedAt >= durationMs) { finish(); return; }
 
       const fractionHours = intervalMs / 3_600_000;
       currentEnergy = Math.round(currentEnergy + peakPowerW * fractionHours);
@@ -74,9 +102,9 @@ export async function runFullCharge(cp: ChargePoint, opts: FullChargeOptions): P
         .then(() => log(`MeterValues: ${currentEnergy} Wh`))
         .catch((e: Error) => log(`MeterValues error: ${e.message}`));
 
-      setTimeout(tick, intervalMs);
+      timer = setTimeout(tick, intervalMs);
     };
-    setTimeout(tick, intervalMs);
+    timer = setTimeout(tick, intervalMs);
   });
 
   await cp.stopTransaction(transactionId, currentEnergy, stopReason);

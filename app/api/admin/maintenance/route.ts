@@ -1,12 +1,17 @@
 import { requireAdmin } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
+import { csmsBlockConnector } from "@/lib/csms";
+import { startMaintenanceScheduler, runMaintenanceOnce } from "@/lib/maintenance-scheduler";
 
-const CSMS_BASE_URL = process.env.CSMS_BASE_URL ?? "http://localhost:3000/";
-console.log("[maintenance] CSMS_BASE_URL is:", CSMS_BASE_URL);
-
+// Kick the singleton on first load (idempotent)
+startMaintenanceScheduler();
 
 export async function GET(req: Request) {
   await requireAdmin();
+
+  // Safety net: also run the scheduler on every list, in case the singleton died
+  // (idempotent — activates/lifts based on startAt/endAt vs now)
+  runMaintenanceOnce().catch(() => null);
   const url = new URL(req.url);
   const stationIdentity = url.searchParams.get("stationIdentity");
   const activeOnly = url.searchParams.get("activeOnly") !== "false";
@@ -60,31 +65,27 @@ export async function POST(req: Request) {
     }, { status: 409 });
   }
 
-  // Send block to CSMS: PUT /stations/{id}/connectors/{c}/block with reason in body
+  // Only push the block to the CSMS if its window is active right now. Future
+  // blocks are applied by the maintenance scheduler when startAt arrives, and
+  // lifted when endAt passes.
+  const now = new Date();
+  const activeNow = startAt <= now && endAt > now;
+
   let csmsBlocked = false;
   let csmsError: string | null = null;
-  const csmsUrl = `${CSMS_BASE_URL}/stations/${stationIdentity}/connectors/${connectorId}/block`;
-  const csmsBody = JSON.stringify({
-    reason: `${reason.trim()} (scheduled until ${endAt.toLocaleString()})`,
-  });
-
-  try {
-    const res = await fetch(csmsUrl, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: csmsBody,
-    });
-    if (res.ok) {
-      csmsBlocked = true;
-    } else {
-      const errBody = await res.text().catch(() => "");
-      csmsError = `CSMS ${res.status}: ${errBody.slice(0, 200)}`;
-      console.error("CSMS block failed:", csmsUrl, csmsError);
+  if (activeNow) {
+    const result = await csmsBlockConnector(
+      stationIdentity,
+      connectorId,
+      `${reason.trim()} (scheduled until ${endAt.toLocaleString()})`,
+    );
+    csmsBlocked = result.ok;
+    if (!result.ok) {
+      csmsError = result.error ?? "CSMS did not block the connector";
+      console.error("CSMS block failed:", csmsError);
     }
-  } catch (err: any) {
-    csmsError = `Network: ${err.message}`;
-    console.error("CSMS block exception:", csmsUrl, err);
   }
+
   const block = await db.maintenanceBlock.create({
     data: {
       stationIdentity,
@@ -102,6 +103,10 @@ export async function POST(req: Request) {
     ok: true,
     block,
     csmsBlocked,
-    warning: csmsBlocked ? null : (csmsError ?? "CSMS did not block the connector"),
+    warning: activeNow
+      ? csmsBlocked
+        ? null
+        : csmsError ?? "CSMS did not block the connector"
+      : `Scheduled — connector will be blocked at ${startAt.toLocaleString()}`,
   });
 }

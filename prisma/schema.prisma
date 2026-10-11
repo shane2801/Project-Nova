@@ -28,6 +28,10 @@ model User {
   carModel    String?
   carYear     Int?
   carPlate    String?
+  // Behavior reliability score (0-100, baseline 80). Drives the grade tier used
+  // for staggered slot-release notifications. See lib/grading.ts.
+  score       Int       @default(80)
+  scoreEvents ScoreEvent[]
   bookings    Booking[]
   transfersOut TransferRequest[] @relation("TransferFrom")
   transfersIn  TransferRequest[] @relation("TransferTo")
@@ -46,12 +50,20 @@ model Booking {
   connectorId     Int      @default(1)
   startAt         DateTime
   endAt           DateTime
+  // "pending" (in a contention window) | "reserved" | "active" | "completed"
+  // | "released" | "cancelled" | "transferred" | "rejected" | "no_show"
   status          String   @default("reserved")
+  // When a pending booking's contention window closes and it gets resolved
+  // (winner→reserved, losers→rejected) by the resolver poller.
+  resolveAt       DateTime?
   carPlate        String?
   carModel        String?
   transferredFromUserId Int?
   simulatedSessionId Int?
   simulatedAt     DateTime?
+  // True when the CSMS tag authorization couldn't be completed at booking time
+  // (e.g. CSMS unreachable). Replayed by the CSMS reconciliation poller.
+  authPending     Boolean  @default(false)
   transferRequests TransferRequest[]
   createdAt       DateTime @default(now())
   createdByAdminId Int?
@@ -129,6 +141,37 @@ model MaintenanceBlock {
   @@index([active])
 }
 
+// Append-only ledger of reliability-score changes, for transparency (shown on
+// the account page) and idempotent auto-scoring. `ref` uniquely tags an
+// auto-generated event (e.g. "booking:42", "session:7", "decay:3:2026-W28") so
+// the poller never double-applies; manual/admin events leave ref null.
+model ScoreEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // "no_show" | "completed_charge" | "decay" | "admin_adjust"
+  delta     Int      // actual points applied (post-clamp)
+  reason    String
+  ref       String?
+  createdAt DateTime @default(now())
+
+  @@unique([type, ref])
+  @@index([userId, createdAt])
+}
+
+// Last-known-good snapshot of CSMS station/connector state, refreshed by the
+// station-cache poller. Lets the app serve station data (flagged stale) when the
+// CSMS is unreachable instead of failing — see lib/station-cache.ts.
+model StationSnapshot {
+  identity   String   @id
+  location   String?
+  vendor     String?
+  model      String?
+  connected  Boolean  @default(false)
+  connectors Json     @default("[]")
+  fetchedAt  DateTime @default(now())
+}
+
 model Notification {
   id          Int      @id @default(autoincrement())
   userId      Int
@@ -138,8 +181,12 @@ model Notification {
   body        String
   data        String?  // JSON blob with bookingId, transferId etc for deep-linking
   readAt      DateTime?
+  // When set in the future, the notification is hidden until this time. Used for
+  // staggered slot-release alerts (higher grades are delivered first).
+  deliverAt   DateTime?
   createdAt   DateTime @default(now())
 
   @@index([userId, readAt])
   @@index([userId, createdAt])
+  @@index([userId, deliverAt])
 }

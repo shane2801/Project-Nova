@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { dateRange, type RangeKey } from "@/lib/date-ranges";
 import { syncSessionsFromCsms } from "@/lib/session-sync";
+import { getTariffs, sessionCostMur } from "@/lib/tariff";
 
 export async function GET(req: Request) {
   await requireAdmin();
@@ -45,8 +46,9 @@ export async function GET(req: Request) {
   // Mauritius grid intensity ~0.83 kgCO2/kWh, but EV replaces a petrol car (~2.3 kgCO2/L, ~7L/100km, ~6 km/kWh)
   // Net CO2 saved ≈ kWh × 0.66
   const totalKwh = totalEnergyWh / 1000;
-  const co2SavedKg = totalKwh * 0.66;
-  const costMur = totalKwh * 9.5; // ~9.5 MUR / kWh approx
+  const tariffs = await getTariffs();
+  const co2SavedKg = totalKwh * tariffs.co2Factor;
+  const costMur = sessions.reduce((sum, s) => sum + sessionCostMur(s.energyWh, s.startTime, tariffs), 0);
 
   // By user
   const byUserMap = new Map<number, any>();

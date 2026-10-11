@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed:analytics": "tsx prisma/seed-analytics.ts"
+    "seed:analytics": "tsx prisma/seed-analytics.ts",
+    "seed:demo": "tsx prisma/seed-demo.ts",
+    "seed:predemo": "tsx prisma/seed-predemo.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
